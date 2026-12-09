@@ -865,7 +865,13 @@ def main() -> None:
     (OUT / ".nojekyll").write_text("", encoding="utf-8")
     if args.pdf:
         pdf = OUT / "files" / cv_filename(data)
-        render_pdf(OUT / "cv" / "print.html", pdf)
+        given = ROOT / "data" / "cv.pdf"
+        if given.is_file():
+            # Printed by final-offer with its application CV renderer (publish-cv-site.yml); used as it is.
+            pdf.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(given, pdf)
+        else:
+            render_pdf(OUT / "cv" / "print.html", pdf)
         shutil.copy(pdf, OUT / "files" / "cv.pdf")
     print(f"built {OUT} (updated {data['updated']}{', ' + cv_filename(data) if args.pdf else ''})")
 

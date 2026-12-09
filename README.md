@@ -11,12 +11,15 @@ channels/cv-site/site.yaml   (presentation)
 channels/cv-site/assets/pubs (figures)
         │ push to main
         ▼
-publish-cv-site.yml: final-offer site export ──► data/cv.json + assets/pubs/ ──► deploy.yml: build.py --pdf ──► GitHub Pages
+publish-cv-site.yml: final-offer site export ──► data/cv.json + assets/pubs/ + data/cv.pdf ──► deploy.yml: build.py --pdf ──► GitHub Pages
   (refuses unsourced, internal or unverified                       HTML pages + files/CV_Woojune_Park_<Mon><YYYY>.pdf
    claims and numbers the claims do not hold)                      + files/cv.pdf (stable link)
 ```
 
 - Content is edited in the private repository, not here. `data/cv.json` is generated; do not hand-edit it.
+- `data/cv.pdf` is the CV PDF, printed by final-offer with the same renderer and template as its application CVs
+  (`final-offer site cv`); `build.py --pdf` copies it to `files/` under the dated name and as `files/cv.pdf`. Only
+  when it is missing does `build.py` print `cv/print.html` itself. Do not hand-edit it.
 - `assets/pubs/` (publication figures) is also generated: the publish workflow copies the figures `cv.json` references
   from the private repository and removes the rest. Do not add or rename files there by hand.
 - Publications page: per paper a one-line summary, keywords, the abstract (collapsed) and up to two figures with alt
