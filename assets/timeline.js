@@ -2,7 +2,7 @@
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const indicators={
  mosaic:{label:'IF 9.7',year:2024,source:'https://topj.lib.whu.edu.cn/show.asp?cat=sci&id=4611'},
- array:{label:'IF 1.6',year:2024,source:'https://topj.lib.whu.edu.cn/show.asp?cat=esi&id=3690'},
+ array:{label:'SCIE',source:'https://onlinelibrary.wiley.com/page/journal/22337326/homepage/productinformation.html'},
  structured:{caption:'IEEE CAS Society 대표 학술대회|IEEE CAS Society flagship conference',description:'IEEE 회로·시스템학회(CASS)의 대표 국제학술대회|Flagship conference of the IEEE Circuits and Systems Society',source:'https://2026.ieee-iscas.org/about/index.html'}
 };
 function loadProjects(list){
@@ -497,13 +497,16 @@ document.addEventListener('click',e=>{
  const tag=btn.dataset.tech;
  applyFilters(tag===technology?'':tag,-1,i)
 });
+function metricText(metric){
+ return metric.year?metric.label+' ('+metric.year+')':metric.label
+}
 function venueCaption(metric){
  return '<span class="full-name" data-i="'+esc(metric.caption)+'">'+t(metric.caption)+'</span><span class="short-name"><span class="society">CASS </span><span data-i="대표 학술대회|Flagship">'+t('대표 학술대회|Flagship')+'</span></span>'
 }
 const rows=work.map((w,i)=>{
  const r=document.createElement('div');r.className='row';r.dataset.id=w.id;
  const metric=indicators[w.id];
- const stamp=metric?.caption?'<span class="metric distinction">'+venueCaption(metric)+'</span>':metric?'<span class="metric">'+metric.label+' ('+metric.year+')</span>':'';
+ const stamp=metric?.caption?'<span class="metric distinction">'+venueCaption(metric)+'</span>':metric?'<span class="metric">'+metricText(metric)+'</span>':'';
  const venue=w.paper?'<span class="credit"><span class="venue" title="'+esc(w.tech)+'">'+paperIcon+'<span data-i="'+esc(w.venue)+'"></span></span>'+stamp+'</span>':'';
  const author=w.paper?'<span class="authorship">'+penIcon+'<span data-i="'+esc(w.rank)+'"></span></span>':'';
  r.classList.toggle('publication',!!w.paper);
@@ -585,8 +588,8 @@ function storyFor(i){
    ref.title=t(metric.description);
    ref.setAttribute('aria-label',ref.title)
   }else{
-   ref.textContent=metric.label+' ('+metric.year+') ↗';
-   ref.title=t('게재처 지표 출처|Venue metric source')
+   ref.textContent=metricText(metric)+' ↗';
+   ref.title=metric.label==='SCIE'?'Science Citation Index Expanded · Wiley':t('게재처 지표 출처|Venue metric source')
   }
   line.append(' · ',ref)
  }
