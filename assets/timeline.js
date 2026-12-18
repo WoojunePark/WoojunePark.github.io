@@ -24,7 +24,7 @@ const colors=['#00a680','#9753e9','#2677ef','#f28825'], labels=['3D 비전|3D Vi
 let en=false,active=-1,field=-1;
 const mobile=matchMedia('(max-width:900px)');
 const systemMotion=matchMedia('(prefers-reduced-motion:reduce)');
-let explicitMotion=false;
+let explicitMotion=new URLSearchParams(location.search).get('motion')==='on';
 const reduce={matches:!explicitMotion&&systemMotion.matches};
 const t=s=>(s.split('|')[en?1:0]||s.split('|')[0]).replaceAll('￨','|');
 const detail=$('#detail'),stream=$('#stream'),graph=$('#graph');
@@ -561,9 +561,9 @@ function showTitle(i){
  if(first||reduce.matches||!old||!next.animate){slot.replaceChildren(next);return}
  for(const stale of Array.from(slot.children))if(stale!==old)stale.remove();
  slot.append(next);
- const timing={duration:240,easing:'cubic-bezier(.2,.7,.2,1)',fill:'both'};
+ const timing={duration:300,easing:'cubic-bezier(.2,.7,.2,1)',fill:'both'};
  old.animate([{transform:'translateY(0)',opacity:1},{transform:'translateY('+(-dir*55)+'%)',opacity:0}],timing);
- setTimeout(()=>old.remove(),280);
+ setTimeout(()=>old.remove(),340);
  next.animate([{transform:'translateY('+(dir*55)+'%)',opacity:0},{transform:'translateY(0)',opacity:1}],timing)
 }
 function renderText(a,b,fraction){
@@ -704,7 +704,7 @@ function syncScroll(){
 }
 // Let the reading line slide down over the last rows, so the page ends at the last row and not on an empty screen.
 function fitEnd(fixed){
- const gap=mobile.matches?20:36,n=stops.length,main=$('main');
+ const gap=mobile.matches?6:12,n=stops.length,main=$('main');
  stream.style.paddingBottom=gap+'px';main.style.paddingBottom='';
  // Beside a short filtered list the page length would follow the text panel, so that list keeps its full scroll room.
  if(!mobile.matches&&stream.offsetHeight<innerHeight){
