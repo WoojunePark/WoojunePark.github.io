@@ -21,11 +21,20 @@ function loadProjects(list){
 const work=loadProjects(JSON.parse(document.getElementById('timeline-data').textContent));
 const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
 const colors=['#00a680','#9753e9','#2677ef','#f28825'], labels=['3D 비전|3D Vision','AI','그래픽스|Graphics','시뮬레이션|Simulation'];
-let en=false,active=-1,field=-1;
+const query=new URLSearchParams(location.search),focusKey=query.get('focus');
+const roles={'applied-ai':['agent','ar','nexa'],'3d-vision':['robot','nexa','mosaic'],graphics:['display','mesh','cloth']};
+let en=query.has('lang')?query.get('lang')==='en':!!roles[focusKey]||!navigator.language.startsWith('ko'),active=-1,field=-1;
 const mobile=matchMedia('(max-width:900px)');
 const systemMotion=matchMedia('(prefers-reduced-motion:reduce)');
-const explicitMotion=new URLSearchParams(location.search).get('motion')==='on';
-const reduce={matches:!explicitMotion&&systemMotion.matches};
+// Local design review defaults to motion, without changing the system preference.
+const localReview=['127.0.0.1','localhost','[::1]'].includes(location.hostname);
+const mode=query.get('motion')||(localReview?'on':'system');
+const reduce={matches:false};
+function setMotion(){
+ reduce.matches=mode==='off'||(mode!=='on'&&systemMotion.matches);
+ document.documentElement.dataset.motion=reduce.matches?'off':'on'
+}
+setMotion();
 const t=s=>(s.split('|')[en?1:0]||s.split('|')[0]).replaceAll('￨','|');
 const detail=$('#detail'),stream=$('#stream'),graph=$('#graph');
 const dot=i=>'<i class="dot" style="--color:'+colors[i]+'"></i>';
@@ -163,160 +172,174 @@ function paperModel(id){
  }
  return false
 }
-const count=11400, cache=new Map(), limit=(n,a=0,b=1)=>min(b,max(a,n)),ease=n=>n*n*(3-2*n);
-const pointColors=['#136bdc','#008b80','#803be2','#df701a','#142646','#4c6387','#3783e0','#324d76','#1a50a1'];
-const radial=new Float32Array(count*3);
-for(let n=0;n<count;n++){radial[n*3]=sin(n*48.15);radial[n*3+1]=cos(n*2.1);radial[n*3+2]=sin(n*5.21)}
+
+const count=19200,cache=new Map(),limit=(n,a=0,b=1)=>min(b,max(a,n)),ease=n=>n*n*(3-2*n);
+const noise=new Float32Array(count*6),projected=new Float32Array(count*4),cloud=new Float32Array(count*3);
+let prng=31;
+for(let i=0;i<noise.length;i++)noise[i]=(prng=prng*16807%2147483647)/2147483647;
 function spin(p,a,b,s){
  const x=p[0]*cos(a)+p[2]*sin(a),z=p[2]*cos(a)-p[0]*sin(a);
  return [x*s,(p[1]*cos(b)-z*sin(b))*s,(p[1]*sin(b)+z*cos(b))*s]
 }
 function getShape(id){
  if(cache.has(id))return cache.get(id);
+ const detailed=Studio?.sample(id,count);
+ if(detailed){cache.set(id,detailed);return detailed}
  model(id);
- if(id==='display'){angle=0;tilt=0}
- const xyz=new Float32Array(count*3),shades=new Uint8Array(count);
- // Pair similar spatial neighborhoods so swaps keep their volume.
+ const xyz=new Float32Array(count*3),shades=new Uint8Array(count),parts=new Uint8Array(count),light=new Float32Array(count);
  const pool=[];
  for(let i=0;i<count;i++){
   let p=samples[Math.floor((i+random())*samples.length/count)],v=spin(p,angle,tilt,zoom);
-  pool.push([v[0],v[1],v[2],p[3],(Math.floor(v[1]*13)*64+Math.floor(v[0]*11))*10+v[2]])
+  if(id==='cloth'){
+   const u=(i%160)/159-.5,w=Math.floor(i/160)/119-.5;
+   const x=2.96*u,z=2.3*w;
+   const y=.34*sin(x*3.4+z*1.62)+.129*sin(z*5.83-x*2.6)-.23*x+.081*cos(x*5.54-z);
+   v=spin([x,y,z],-.43,.52,.975);
+   p=[0,0,0,w<-.399?0:4]
+  }else if(id==='agent'||id==='mesh'){
+   const a=i%240*TAU/240,b=Math.floor(i/240)*TAU/80;
+   const R=.88+.33*cos(3*a),r=.24+.06*sin(a*3);
+   v=spin([(R+r*cos(b))*sin(2*a),(R+r*cos(b))*cos(2*a),.65*sin(3*a)+r*sin(b)],id==='agent'?-.32:.9,.29,.845);
+   p=[0,0,0,cos(b)>.87?0:4]
+  }
+  pool.push([v[0],v[1],v[2],p[3]])
  }
- pool.sort((a,b)=>a[4]-b[4]);
- for(let i=0;i<count;i++){let p=pool[i];xyz[i*3]=p[0];xyz[i*3+1]=p[1];xyz[i*3+2]=p[2];shades[i]=p[3]}
- let mesh=work.find(w=>w.id===id).mesh?faces.map(f=>[...f.slice(0,4).map(v=>spin(v,angle,tilt,zoom)),f[4]]):null;
- const result={xyz,shades,mesh};cache.set(id,result);samples=[];faces=[];return result
+ pool.sort((a,b)=>a[1]-b[1]);
+ for(let start=0;start<count;start+=320)pool.slice(start,start+320).sort((a,b)=>a[0]-b[0]).forEach((p,k)=>{
+  const i=start+k;xyz[i*3]=p[0];xyz[i*3+1]=p[1];xyz[i*3+2]=p[2];shades[i]=p[3]===0?2:0;light[i]=p[2]*.5
+ });
+ const result={id,xyz,shades,light,parts};cache.set(id,result);samples=[];faces=[];return result
 }
-const cloud=new Float32Array(count*3);
-let shape=null,turn=0,pitch=0,holding=null,drawPending=0;
-const wireCanvas=document.createElement('canvas');
-let wireDirty=true,mix=0,meshWanted=false;
+let shape=null,turn=0,pitch=0,holding=null,drawPending=0,shownId='',aShape,bShape,amount=0;
+let W=0,H=0,S=1,D=1,depth,pixels,bits,cols,depthRows;
 const raster=document.createElement('canvas'),buf=raster.getContext('2d');
-let pixels,bits;
-const rgb=pointColors.map(hex=>{let v=parseInt(hex.slice(1),16);return (v>>16)|v&65280|(v&255)<<16});
-// Rasterize a frame into one buffer, avoiding a canvas command and style change per particle.
-function splat(x,y,l,opacity,color){
- const x0=x-l*.5,x1=x+l*.5,y0=y-l*.5,y1=y+l*.5,w=pixels.width,h=pixels.height;
- for(let row=max(0,y0|0);row<y1&&row<h;row++){
-  const a=opacity*(min(row+1,y1)-max(row,y0))*255;
-  for(let col=max(0,x0|0);col<x1&&col<w;col++){
-   const i=row*w+col,alpha=a*(min(col+1,x1)-max(col,x0)),old=bits[i]>>>24;
-   if(alpha<old*.45)continue;
-   bits[i]=color|((alpha+old*(1-alpha/255))<<24)
+function metrics(){
+ const w=canvas.clientWidth,h=canvas.clientHeight,d=min(2,Math.max(1.5,devicePixelRatio||1));
+ if(W===w&&H===h&&D===d)return;
+ W=w;H=h;D=d;S=min((H-28)*.386,W*.238);
+ canvas.width=raster.width=Math.round(W*D);canvas.height=raster.height=Math.round(H*D);
+ cols=Math.ceil(W/2);depthRows=Math.ceil(H/2);depth=new Float32Array(cols*depthRows);
+ pixels=buf.createImageData(raster.width,raster.height);bits=new Uint32Array(pixels.data.buffer);
+ ctx.setTransform(D,0,0,D,0,0)
+}
+function status(){
+ const w=work[active];
+ $('.hint span').textContent=t('드래그로 회전|Drag to rotate');
+ modelUI(w.id)
+}
+function updateCloud(left,right,t){
+ aShape=getShape(work[left].id);bShape=getShape(work[right].id);amount=t;
+ shape=t<.5?aShape:bShape;
+ if(shownId!==shape.id){shownId=shape.id;status()}
+ const alpha=limit(1-min(t,1-t)*4);
+ $('.model-tools').style.opacity=String(alpha);
+ $('.stage .actions').style.opacity=String(alpha);
+ $('.model-tools').inert=$('.stage .actions').inert=alpha<.15;
+ paint()
+}
+function requestPaint(){if(!drawPending)drawPending=requestAnimationFrame(paint)}
+// Compact antialiased kernels in one backing store. Fixed noise makes the path exactly reversible.
+function splat(x,y,r,alpha,col){
+ const radius=r+.46,w=pixels.width,h=pixels.height,rr=radius*radius;
+ if(x<radius||x>w-radius||y<radius||y>h-radius||alpha<.013)return;
+ for(let j=(y-radius)|0;j<=y+radius;j++){
+  const dy=j+.5-y;
+  for(let k=(x-radius)|0;k<=x+radius;k++){
+   const dx=k+.5-x,m=1-(dx*dx+dy*dy)/rr;
+   if(m<=0)continue;
+   const a=alpha*min(1,m*1.48),ptr=j*w+k,old=bits[ptr]>>>24;
+   if(a*255<old*.27)continue;
+   bits[ptr]=col|((old+(255-old)*a)<<24)
   }
  }
 }
-let W=0,H=0,S=1,D=1;
-function metrics(){
- const w=canvas.clientWidth,h=canvas.clientHeight,d=min(devicePixelRatio||1,1.75);
- if(W===w&&H===h&&D===d)return;
- W=w;H=h;D=d;S=min((H-38)*.345,W*.275);
- canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);
- raster.width=canvas.width;raster.height=canvas.height;
- pixels=buf.createImageData(raster.width,raster.height);bits=new Uint32Array(pixels.data.buffer);
- wireDirty=true;ctx.setTransform(D,0,0,D,0,0)
-}
-
-function status(){
- const w=work[active];
- $('.hint span').textContent=t(w.id==='display'?'드래그로 시점 이동|Drag to move':'드래그로 회전|Drag to rotate');
- canvas.setAttribute('aria-label',t(w.heading)+t(' 3D. 방향키로 조작| 3D. Use arrow keys'))
-}
-// Scroll controls every point. No clock, threshold-triggered morph, or remembered source frame.
-let shownId='';
-let aShape,bShape,amount=0,parallax=0,orbitAlpha=0;
-function updateCloud(left,right,t){
- const a=work[left],b=work[right];
- aShape=getShape(a.id);bShape=getShape(b.id);amount=t;
- const main=t<.5?a:b;
- const nearest=t<.5?aShape:bShape;
- if(shape!==nearest){shape=nearest;wireDirty=true}
- meshWanted=!!shape.mesh;
- mix=meshWanted?ease(limit(1-min(t,1-t)/.25)):0;
- const weight=pred=>(pred(a)?1-t:0)+(pred(b)?t:0);
- parallax=weight(w=>w.id==='display');
- orbitAlpha=weight(w=>w.id==='nexa'||w.id==='views');
- for(let j=0;j<cloud.length;j++)cloud[j]=aShape.xyz[j]*(1-t)+bShape.xyz[j]*t;
- if(shownId!==main.id){shownId=main.id;status()}
- paint()
-}
-function projection(x,y,z){
- const r=8*S/(8-z);
- return [W/2+x*r,H*.49-y*r,z]
-}
-
-function wireImage(){
- if(!wireDirty||!shape.mesh)return;
- wireCanvas.width=canvas.width;wireCanvas.height=canvas.height;
- const c=wireCanvas.getContext('2d');c.setTransform(D,0,0,D,0,0);
- const faces=shape.mesh.map(f=>{
-  const p=f.slice(0,4).map(v=>projection(...spin(v,turn,pitch,1)));
-  return [p,f[4],p.reduce((a,b)=>a+b[2],0)*.25]
- }).sort((a,b)=>a[2]-b[2]);
- c.lineJoin='round';
- for(const [v,k,z] of faces){
-  const [a,b,d,e]=v;
-  c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.lineTo(d[0],d[1]);c.lineTo(e[0],e[1]);c.closePath();
-  c.fillStyle='#f6f9ff';c.globalAlpha=1;c.fill();
-  c.fillStyle=palette[k];c.globalAlpha=limit(.34-.16*z+.1*(a[0]-W/2)/S,.09,.68);c.fill();
-  c.moveTo(a[0],a[1]);c.lineTo(d[0],d[1]);c.strokeStyle=pointColors[k];c.globalAlpha=.86;c.lineWidth=.77;c.stroke()
- }
- wireDirty=false
-}
-function requestPaint(){if(!drawPending)drawPending=requestAnimationFrame(paint)}
+// Cobalt at the tips, graphite towards the body, with a smooth transition at the wrist.
+const tones=Array.from({length:101},(_,i)=>(32+Math.round(219*i/100))<<16|(17+Math.round(54*i/100))<<8|2+Math.round(4*i/100));
+const ink=0x201102,blueInk=0xff5300,mist=0xc99767;
 function paint(){
  if(drawPending)cancelAnimationFrame(drawPending);
  drawPending=0;metrics();if(!W||!H||!shape)return;
- ctx.clearRect(0,0,W,H);
- ctx.save();ctx.translate(W*.5,H*.49+S*1.06);ctx.scale(1,.15);
- const shadow=ctx.createRadialGradient(0,0,0,0,0,1.38*S);
- shadow.addColorStop(0,'#1e37632c');shadow.addColorStop(1,'#1e376300');
- ctx.fillStyle=shadow;ctx.fillRect(-S*2,-S*2,S*4,S*4);ctx.restore();
- const ca=cos(turn),sa=sin(turn),ct=cos(pitch),st=sin(pitch),unit=limit(S*.0095,.55,1.42);
- if(mix<1){
-  bits.fill(0);
-  const paletteMix=new Uint32Array(rgb.length*rgb.length);
-  for(let j=0;j<rgb.length;j++)for(let k=0;k<rgb.length;k++){
-   let rgbVal=0;
-   for(let shift=0;shift<24;shift+=8){
-    const q=rgb[j]>>shift&255,r=rgb[k]>>shift&255;
-    rgbVal|=Math.round(q+(r-q)*amount)<<shift
+ const t=amount,u=1-t,blend=4*t*u,slide=Studio?.slide||0,values=Studio?.values||{};
+ const weight=id=>(aShape.id===id?u:0)+(bShape.id===id?t:0);
+ const tv=weight('display'),hand=weight('robot'),view=weight('views'),agent=weight('agent'),mesh=weight('mesh');
+ const aligned=values.robot??1,screen=values.display||0,zoom=1+.24*view*(values.views||0);
+ const sparse=agent*(values.agent||0)+mesh*(values.mesh||0);
+ const room=weight('scene')*(1-(values.scene||0))+weight('ar')*(values.ar||0);
+ const a=turn*(1-tv-hand)-tv*slide*.37*(1-screen),b=pitch*(1-tv-hand),ca=cos(a),sa=sin(a),ct=cos(b),st=sin(b);
+ const scale=zoom*S*(.92+.132*hand-.096*tv+.118*screen*tv-.125*weight('cloth')-.16*blend),cx=W*.5,cy=(H-25)*(.499-.065*hand-.034*tv-.036*weight("cloth")+.046*weight("mosaic"));
+ bits.fill(0);depth.fill(-10);
+ const unit=limit(S/125,.645,1.19),size=unit*D,flow=blend*blend;
+ for(let i=0,j=0,k=0,l=0;i<count;i++,j+=3,k+=4,l+=6){
+  let x=aShape.xyz[j]*u+bShape.xyz[j]*t,y=aShape.xyz[j+1]*u+bShape.xyz[j+1]*t,z=aShape.xyz[j+2]*u+bShape.xyz[j+2]*t,fade=1;
+  const part=tv?(aShape.id==='display'?aShape:bShape).parts[i]:shape.parts[i];
+  if(tv){
+   if(part===2){x+=slide*tv*1.31;fade*=1-screen*tv}
+   if(part===1&&y>.97)fade*=1-screen*tv;
+   if(part===3||part===4){
+    const r=3.3/(3.3-z);
+    x+=(x-slide*1.62)*(r-1)*tv;y+=(r-1)*y*tv;z*=1-tv
    }
-   paletteMix[j*rgb.length+k]=rgbVal
   }
-  const sx=3*sin(turn-.35),sy=2*sin(pitch+.16);
-  for(let i=0,j=0;i<count;i++,j+=3){
-   const x=cloud[j],y=cloud[j+1],z=cloud[j+2],u=x*ca+z*sa,v=z*ca-x*sa,b=y*ct-v*st;
-   let d=y*st+v*ct,r=S*8/(8-d),X=u*r,Y=-b*r;
-   if(parallax>0){
-    const scale=S*4/(4-z);
-    X+=(x*scale-sx*(scale-S)-X)*parallax;
-    Y+=(-y*scale+sy*(scale-S)-Y)*parallax;
-    d+=(z-d)*parallax
+  if(part===5)fade*=1-room;
+  if(sparse&&noise[l+3]>.235)fade*=1-sparse;
+  if(hand){
+   fade*=1-hand*ease(limit((-y-.32)/.66));
+   if(noise[l+2]<.25){
+    x+=hand*.158*(1-aligned);y-=hand*.081*(1-aligned)
    }
-   const alpha=limit(.71+.34*d,.26,.98)*(.88+.12*radial[j]);
-   const l=unit*(1.55+.5*radial[j+1]+.38*d);
-   splat((W*.5+X)*D,(H*.49+Y)*D,l*D,alpha,paletteMix[aShape.shades[i]*rgb.length+bShape.shades[i]])
   }
-  buf.putImageData(pixels,0,0);ctx.globalAlpha=1-mix*mix;ctx.drawImage(raster,0,0,W,H)
+  // A small fraction of the outer grains disperse as if caught by a light current.
+  const f=noise[l+1]**(31-hand*23),sp=f*(.155+.85*hand*limit(-y+.34))+.078*flow;
+  const wave=flow*(.23+.065*noise[l])*sin(y*4.5+x*1.27+t*4.1+z);
+  x+=wave+sp*(noise[l+4]-.5)*1.95;
+  y+=flow*.32*cos(x*3.2+t*3.1+z*.51)+sp*(noise[l+5]-.49)*1.7;
+  z+=flow*.34*sin(4*y+z*1.9)+(noise[l]-.5)*sp;
+  cloud[j]=x;cloud[j+1]=y;cloud[j+2]=z;
+  const X=x*ca+z*sa,Z=z*ca-x*sa,Y=y*ct-Z*st,d=Z*ct+y*st;
+  const r=scale*8/(8-d),px=cx+X*r,py=cy-Y*r;
+  projected[k]=px;projected[k+1]=py;projected[k+2]=d;projected[k+3]=fade*(1-f*.61);
+  if(px<0||py<0||px>=W||py>=H||fade<.28||f>.24)continue;
+  const q=(py*.5|0)*cols+(px*.5|0);
+  if(depth[q]<d)depth[q]=d
  }
- if(mix>0){wireImage();ctx.globalAlpha=mix;ctx.drawImage(wireCanvas,0,0,W,H)}
- ctx.globalAlpha=1;
- if(orbitAlpha>0){
-  ctx.save();ctx.translate(W/2,H*.49);ctx.rotate(-.24);ctx.globalAlpha=orbitAlpha;
-  const rx=min(W*.44,S*1.95),ry=S*.62;
-  ctx.lineWidth=1;ctx.strokeStyle='#277ff381';ctx.fillStyle='#2571e4';
-  ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,TAU);ctx.stroke();
-  for(let k=0;k<12;k++){let a=k*TAU/12+turn*.35;ctx.beginPath();ctx.arc(rx*cos(a),ry*sin(a),2.5,0,TAU);ctx.fill()}
-  ctx.restore()
+ for(let i=0,k=0,l=0;i<count;i++,k+=4,l+=6){
+  const x=projected[k],y=projected[k+1],d=projected[k+2],f=projected[k+3];
+  if(x<0||y<0||x>=W||y>=H||!f)continue;
+  const shade=noise[l]<t?bShape.shades[i]:aShape.shades[i];
+  const light=aShape.light[i]*u+bShape.light[i]*t;
+  const cover=limit((depth[(y*.5|0)*cols+(x*.5|0)]-d-.035)*8);
+  const hue=(hand>.01&&noise[l+2]<(.25-.22*aligned)*hand)||shade===2||shade===3||noise[l+2]<.019+.19*blend;
+  const surface=aShape.hidden?.[i]?u:0,occ=surface+(bShape.hidden?.[i]?t:0);
+  const visibility=1-occ*.97*(1-blend)*(1-limit((Math.abs(turn)+Math.abs(pitch))*(1-hand-tv)*1.6));
+  const intensity=shade===5?.24:shade===3?.52:shade===1?.96:shade===4?.73:.535;
+  const alpha=limit((intensity+.47*light+.136*hand+.04*d)*(.875+noise[l+4]*.25),.09,.99);
+  const radius=(.455+.16*hand+.135*noise[l]+.05*d+.04*hue+.24*sparse)*size;
+  splat(x*D,y*D,radius,alpha*f*visibility*(1-cover*.46)*(1-.21*blend),hue?blueInk:shade===5?mist:hand?tones[Math.floor(100*hand*ease(limit((cy-y)/scale*1.45+.095)))]:ink)
  }
+ buf.putImageData(pixels,0,0);ctx.clearRect(0,0,W,H);ctx.drawImage(raster,0,0,W,H);mirrorStudy()
 }
-
-function rotate(a,b){turn=a;pitch=limit(b,-1.12,1.12);wireDirty=true;requestPaint()}
-canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);holding=[e.clientX,e.clientY,turn,pitch]};
-canvas.onpointermove=e=>{if(holding)rotate(holding[2]+(e.clientX-holding[0])*.011,holding[3]+(e.clientY-holding[1])*.008)};
+function rotate(a,b){turn=a;pitch=limit(b,-1.12,1.12);requestPaint()}
+const inTV=()=>Studio&&shownId==='display';
+const inHead=()=>Studio&&shownId==='robot';
+function pointAt(e){
+ const r=canvas.getBoundingClientRect();
+ return (e.clientX-r.left)/r.width*2-1
+}
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);holding=[e.clientX,e.clientY,turn,pitch];if(inTV())Studio.move(pointAt(e)*1.75)};
+canvas.onpointermove=e=>{
+ if(inTV()&&(holding||e.pointerType==='mouse'))Studio.move(pointAt(e)*1.75);
+ else if(holding&&!inHead())rotate(holding[2]+(e.clientX-holding[0])*.011,holding[3]+(e.clientY-holding[1])*.008)
+};
 canvas.onlostpointercapture=()=>holding=null;
-canvas.onkeydown=e=>{if(!e.key.startsWith('Arrow'))return;e.preventDefault();rotate(turn+(e.key==='ArrowLeft'?-.22:e.key==='ArrowRight'?.22:0),pitch+(e.key==='ArrowUp'?-.14:e.key==='ArrowDown'?.14:0))};
+canvas.onkeydown=e=>{
+ if(!e.key.startsWith('Arrow'))return;
+ e.preventDefault();
+ const dir=e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:1;
+ if(inTV())Studio.move(Studio.slide+dir*.16);
+ else if(inHead()){Studio.setStep('robot',Number(dir>0));modelUI('robot')}
+ else rotate(turn+(e.key==='ArrowLeft'?-.22:e.key==='ArrowRight'?.22:0),pitch+(e.key==='ArrowUp'?-.14:e.key==='ArrowDown'?.14:0))
+};
+
 
 new ResizeObserver(requestPaint).observe(canvas);
 
@@ -392,7 +415,7 @@ function applyFilters(tag='',category=-1,keep=active,onlyPapers=papersOnly){
  const previous=graph.cloneNode(true);
  previous.removeAttribute('id'); previous.classList.add('old-graph');
  const oldY=scrollY;
- const oldCloud=cloud.slice(),oldShape=shape,oldMix=mix,oldAlpha=orbitAlpha;
+ const oldCloud=cloud.slice(),oldShape=shape;
  const oldActive=active;
  const clones=new Map(visible.map(i=>[i,rows[i].cloneNode(true)]));
  const scopeChanged=onlyPapers!==papersOnly;
@@ -416,8 +439,8 @@ function applyFilters(tag='',category=-1,keep=active,onlyPapers=papersOnly){
  if(tag)summary.focus({preventScroll:true});
  else if(category<0)(papersOnly?paperButton:allButton).focus({preventScroll:true});
  if(reduce.matches)return;
- const endCloud=cloud.slice(),endMix=mix,endAlpha=orbitAlpha;
- const changeShape=oldShape!==shape||oldMix!==endMix||oldCloud.some((v,i)=>v!==endCloud[i]);
+ const endCloud=cloud.slice();
+ const changeShape=oldShape!==shape||oldCloud.some((v,i)=>v!==endCloud[i]);
  const after=new Map(visible.map(n=>[n,boundsOf(n)]));
  const y0=stream.getBoundingClientRect().top;
  const current={routes,pins,centers,ids:visible,top:y0};
@@ -473,10 +496,10 @@ function applyFilters(tag='',category=-1,keep=active,onlyPapers=papersOnly){
   const blend=ease(limit((t-.02)/.76));
   if(changeShape){
    const f=ease(limit(t/.94));
-   for(let j=0;j<cloud.length;j++)cloud[j]=oldCloud[j]+(endCloud[j]-oldCloud[j])*f;
-   mix=oldShape===shape?oldMix+(endMix-oldMix)*f:endMix*ease(limit((t-.57)/.43));
-   orbitAlpha=oldAlpha+(endAlpha-oldAlpha)*f;
-   paint()
+   const endA=aShape,endB=bShape,endAmount=amount;
+   aShape=oldShape;bShape=shape;amount=f;
+   paint();
+   aShape=endA;bShape=endB;amount=endAmount
   }
   if(oldActive!==active){copyPanel.style.opacity=.2+.8*q;copyPanel.style.translate='0 '+(10*(1-q))+'px'}
   previous.style.opacity=1-blend;graph.style.opacity=blend;
@@ -554,8 +577,8 @@ function expand(on){
  }
  detail.scrollTop=0;
 }
-read.onclick=()=>{if(detail.classList.contains('expanded')){expand(false);syncScroll()}else choose(active,true,true)};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(detail.classList.contains('expanded')){expand(false);read.focus({preventScroll:true})}else if(technology||field>=0)applyFilters();else if(papersOnly)applyFilters('',-1,active,false)}});
+read.onclick=()=>{if(detail.classList.contains('expanded')){expand(false);syncScroll()}else choose(active,true)};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!guide.open){if(detail.classList.contains('expanded')){expand(false);read.focus({preventScroll:true})}else if(technology||field>=0)applyFilters();else if(papersOnly)applyFilters('',-1,active,false)}});
 function select(i,force=false){
  if(active===i&&!force)return;
  if(active>=0)rows[active].firstChild.removeAttribute('aria-current');
@@ -742,15 +765,29 @@ function trace(y){
 // Read the same distance along each segment for the SVG and the point renderer.
 // Text and geometry share one reversible scroll fraction.
 let stops=[],progress=0,segment=0;
-const settle=t=>limit((t-.28)/.44);
+const settle=t=>ease(limit((t-.13)/.74));
+// Smooth large wheel steps in the illustration only. Native scrolling still
+// controls the list, and any new input can interrupt a project jump.
+const headerGlass=$('.bar');
+let glassBottom=0,shownY=0, lastY=0, jumpFrame=0, glide=null;
 function syncScroll(){
- scrollFrame=0;
+ cancelAnimationFrame(scrollFrame);scrollFrame=0;glide=null;
+ lastY=scrollY;
+ paintPosition(lastY)
+}
+function updateHeader(){
+ const overlap=scrollY-topY+glassBottom;
+ headerGlass.classList.toggle('over-list',overlap>1)
+}
+function paintPosition(y){
+ updateHeader();
+ shownY=y;
  if(!stops.length)return;
  if(detail.classList.contains('expanded')){
-  if(Math.abs(scrollY-expandedAt)<15)return;
+  if(abs(scrollY-expandedAt)<15)return;
   expand(false)
  }
- const px=limit(scrollY,stops[0],stops.at(-1));
+ const px=limit(y,stops[0],stops.at(-1));
  let j=0;
  while(j+1<stops.length-1&&px>=stops[j+1])j++;
  const k=min(j+1,stops.length-1);
@@ -793,6 +830,7 @@ function fitEnd(fixed){
  for(let k=a+1;k<n;k++)stops[k]=Math.max(stops[k-1]+1,Math.round(from+(stops[k]-from)*ratio))
 }
 function layout(lock=null){
+ interruptJump();
  finishFilter();
  stream.style.paddingTop="";
  const bar=$('.bar'),main=$('main');
@@ -802,6 +840,7 @@ function layout(lock=null){
  document.documentElement.style.setProperty('--stage-height',dock()+'px');
  pair='';titleShown=-1;stories.clear();
  const nav=bar.offsetHeight;
+ glassBottom=nav+(mobile.matches?dock():0);
  document.documentElement.style.setProperty('--nav',nav+'px');
  filters.forEach((b,i)=>b.setAttribute('aria-pressed',!technology&&field===i));
  visible=[];
@@ -838,16 +877,55 @@ function layout(lock=null){
  if(goal!=null)window.scrollTo({top:goal,behavior:'instant'});
  syncScroll()
 }
-window.addEventListener('scroll',()=>{if(!scrollFrame)scrollFrame=requestAnimationFrame(syncScroll)},{passive:true});
+function interruptJump(){
+ cancelAnimationFrame(jumpFrame);jumpFrame=0;
+}
+for(const event of ['wheel','touchstart','pointerdown','keydown']){
+ window.addEventListener(event,interruptJump,{passive:true})
+}
+function stepScroll(now){
+ scrollFrame=0;
+ if(jumpFrame)return;
+ const target=scrollY,delta=abs(target-lastY);
+ if(reduce.matches||filtering||delta>360){syncScroll();return}
+ if(delta>38){
+  glide={from:shownY,start:now-9,duration:min(225,128+delta*.44)}
+ }else if(delta>0&&glide&&delta<22){
+  glide=null
+ }
+ lastY=target;
+ if(!glide){paintPosition(target);return}
+ const q=limit((now-glide.start)/glide.duration);
+ if(q===1){syncScroll();return}
+ paintPosition(glide.from+(target-glide.from)*(1-(1-q)**2));
+ scrollFrame=requestAnimationFrame(stepScroll)
+}
+window.addEventListener('scroll',()=>{
+ if(!jumpFrame&&!scrollFrame)scrollFrame=requestAnimationFrame(stepScroll)
+},{passive:true});
 function choose(i,show,instant=false){
+ interruptJump();
  finishFilter();
  expand(false);
  if(!matches(work[i])){papersOnly=false;field=-1;technology='';layout()}
  const target=stops[visible.indexOf(i)],inline=mobile.matches&&show;
- if(inline||instant||reduce.matches||abs(scrollY-target)<2){
+ const from=scrollY,dist=abs(from-target);
+ const arrive=()=>{
+  jumpFrame=0;
   window.scrollTo({top:target,behavior:'instant'});syncScroll();
   if(inline)expand(true)
- }else window.scrollTo({top:target,behavior:'smooth'})
+ };
+ if(instant||reduce.matches||dist<2){arrive();return}
+ cancelAnimationFrame(scrollFrame);scrollFrame=0;glide=null;
+ const duration=min(1150,410+dist*.45),start=performance.now();
+ function travel(now){
+  const f=limit((now-start)/duration);
+  if(f>=1){arrive();return}
+  window.scrollTo({top:from+(target-from)*ease(f),behavior:'instant'});
+  lastY=scrollY;paintPosition(lastY);
+  jumpFrame=requestAnimationFrame(travel)
+ }
+ jumpFrame=requestAnimationFrame(travel)
 }
 function language(){
  const i=segment,p=progress;
@@ -862,16 +940,131 @@ function language(){
  syncScroll();select(active,true);status()
 }
 
-$('.lang').onclick=()=>{en=!en;language()};
+$('.lang').onclick=()=>{en=!en;language();setLink(scrollY>0?work[active].id:'')};
 let resizeFrame;
-function reflow(){cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{expand(false);layout()})}
+function reflow(){
+ const id=work[active]?.id,portion=segment,fraction=progress;
+ cancelAnimationFrame(resizeFrame);
+ resizeFrame=requestAnimationFrame(()=>{
+  expand(false);layout();
+  if(id&&stops[portion]!=null){
+   window.scrollTo({top:stops[portion]+fraction*((stops[portion+1]??stops[portion])-stops[portion]),behavior:'instant'});
+   syncScroll()
+  }
+ })
+}
 window.addEventListener('resize',reflow);
-// Motion follows the system setting. ?motion=on shows it regardless (local review).
-systemMotion.onchange=()=>{if(!explicitMotion){reduce.matches=systemMotion.matches;layout();syncScroll()}};
-new ResizeObserver(()=>detail.style.setProperty('--detail-height',detail.offsetHeight+'px')).observe(detail);
-language();document.fonts.ready.then(()=>requestAnimationFrame(()=>{
- layout();
 
+systemMotion.onchange=()=>{if(mode==='system'){setMotion();layout();syncScroll()}};
+new ResizeObserver(()=>detail.style.setProperty('--detail-height',detail.offsetHeight+'px')).observe(detail);
+// This preview uses only facts already present in the public portfolio.
+const studies={
+ robot:['두 팔로 카메라를 보정하는 과정|Calibrating from both arms',
+ ['관측|Observe','머리 카메라가 본 양팔의 윤곽을 SAM2로 분리했습니다.|SAM2 extracted the arm silhouettes in the head camera image.'],
+ ['비교|Compare','관절 각도로 계산한 팔의 위치를 카메라 영상에 투영했습니다. 파란 점이 실제 팔의 윤곽에서 벗어난 부분을 확인했습니다.|The arm positions computed from joint angles were projected into the image. Blue points show the misalignment.'],
+ ['보정|Correct','두 윤곽이 겹치도록 렌즈 왜곡과 카메라 자세를 조정했습니다. CLOiD의 투영 오차는 20px 초과에서 5px 미만으로 줄었습니다.|Adjusting distortion and camera pose brought the two contours together. Projection error on CLOiD dropped from over 20 px to under 5 px.']],
+ views:['사진을 세 배로 늘려도 부족했던 이유|Why three times the images fell short',
+ ['가설|Hypothesis','일정한 간격으로 촬영하는 위치를 더 촘촘히 배치하면 작은 글자와 테두리도 잘 복원될까?|Would denser, uniformly spaced views recover fine print and edges?'],
+ ['실험|Test','사진을 300장에서 900장으로 늘렸지만 PSNR 개선 폭은 최대 0.14 dB였습니다.|Moving from 300 to 900 images improved PSNR by at most 0.14 dB.'],
+ ['방향 전환|Decision','글자와 경계가 있는 위치를 3D 공간에 표시하고 그 부분이 잘 보이는 각도를 찾았습니다.|I marked lettering and edges in 3D and searched for angles that showed those regions clearly.'],
+ ['실패와 수정|Recovery','한 장면의 초기 실험에서 근접 사진을 그대로 추가하자 화질이 떨어졌습니다. 사진을 잘라 학습해 손실을 회복했습니다. 다른 장면에서도 같은 효과가 나는지는 이 실험만으로 알 수 없습니다.|In one preliminary scene, adding close-ups directly hurt quality. Training with cropped images recovered the loss. This single scene does not establish generalization.']],
+ agent:['마케터의 요청을 실행하는 에이전트|Turning a marketer’s request into a job',
+ ['도구 연결|Tools','MCP 도구만 사용한 자연어 시나리오 5개 중 4개가 성공했습니다. 서버 스레드에서 Blender 실행 환경 오류가 나서 별도 백그라운드 작업으로 분리했습니다.|Four of five scenarios passed with plain MCP tools. Blender context errors in server threads led to isolated headless jobs.'],
+ ['측정|Measure','“웹용으로 최적화해 줘.” 입력을 검증하고 glTF Transform으로 자산의 상태를 측정합니다. 그림은 예시입니다. 테스트 모델은 207.54 MB, 삼각형 2,607,777개였습니다.|“Optimize for web.” Validate the input and measure it with glTF Transform. The illustrative model represents a test asset that started at 207.54 MB and 2,607,777 triangles.'],
+ ['판단|Decide','제가 설계한 LangGraph 상태 머신에서 LLM은 측정값과 목표를 보고 프리셋이나 조정 단계를 선택합니다. RapidCompact 실행 후 다시 측정하며 조정 단계는 최대 5회입니다.|In the LangGraph state machine I designed, the LLM chooses a preset or an adjustment based on measurements and targets. It measures again after RapidCompact, with up to five adjustment steps.'],
+ ['결과|Result','테스트 모델 한 개가 한 번의 실행으로 4.80 MB, 삼각형 231,456개가 됐습니다. 화면은 원리 설명용입니다. LG.com에 적용한 200여 개 모델은 별도의 자동화 파이프라인 실적입니다.|One test asset reached 4.80 MB and 231,456 triangles in one iteration. The illustration is schematic. The 200+ LG.com assets belong to a separate automation pipeline.']],
+ nexa:['입력 점군만 바꾼 비교 실험|Changing only the input points',
+ ['문제|Problem','무늬가 없는 가전 표면에서는 사진끼리 같은 지점을 찾기가 어렵습니다.|Featureless appliance surfaces make it hard to match points between images.'],
+ ['설계|Design','3ds Max 플러그인으로 설계 파일에서 카메라 위치와 표면 점을 직접 추출했습니다.|I built a 3ds Max plugin to obtain camera poses and surface points from the original design.'],
+ ['검증|Test','가전 데이터셋 5개에서 학습 설정을 유지한 채 입력 점군만 교체했습니다. NuRec 평균 PSNR이 37.74 dB에서 39.27 dB로 올랐습니다.|Holding training settings fixed across five datasets, changing only the input points raised mean NuRec PSNR from 37.74 to 39.27 dB.']],
+ display:['평면 TV 안에 깊이가 생기는 원리|How a flat screen shows depth',
+ ['시점 추적|Tracking','TV 위 양쪽 모서리에 베이스 스테이션을 설치하고 VIVE Tracker의 위치를 관람자의 시점으로 사용합니다.|Two base stations sit on the top corners of the TV. The VIVE Tracker position represents the viewer’s eye.'],
+ ['투영|Projection','Unreal Engine의 가상 카메라가 관람자의 위치를 따라갑니다. 화면 모서리는 그대로 두고 그 창 너머의 물체가 보이는 방향을 바꿉니다.|A virtual camera in Unreal Engine follows the viewer. The screen edges stay fixed as the view into the space beyond them changes.'],
+ ['시연|Demo','V-Ray 렌더로 만든 3DGS 장면을 4K에서 실시간으로 시연하고 두 화면으로 확장했습니다. 여기서는 가전 모형으로 한 화면의 시차를 재현합니다.|The 4K demo used a 3DGS scene built from V-Ray renders and later expanded to two screens. This illustration shows parallax on one display.']]
+};
+const topTools=document.createElement('div'),studyBtn=document.createElement('button');
+topTools.className='model-tools';studyBtn.className='study-open';$('.stage').append(topTools);$('.actions').append(studyBtn);
+const guide=document.createElement('dialog');guide.className='study-dialog';guide.setAttribute('aria-labelledby','decision-name');document.body.append(guide);
+function modelUI(id){
+ const meta=Studio?.meta[id],hint=$('.hint span');
+ topTools.replaceChildren();topTools.hidden=!meta&&!Studio?.names[id];
+ if(!topTools.hidden){
+
+  if(meta){
+   const toggle=document.createElement('div');toggle.className='model-toggle';
+   for(let j=0;j<2;j++){
+    const b=document.createElement('button');b.textContent=t(meta[j+1]);b.setAttribute('aria-pressed',String(j===(Studio.states[id]||0)));
+    b.onclick=()=>{Studio.setStep(id,j);[...toggle.children].forEach((el,i)=>el.setAttribute('aria-pressed',String(i===j)))};
+    toggle.append(b)
+   }
+   topTools.append(toggle)
+  }
+ }
+ const label=id==='display'?'좌우로 시점 이동|Move side to side':id==='robot'?'양팔의 윤곽 비교|Compare arm contours':null;
+ if(label)hint.textContent=t(label);
+ $('.hint svg').style.display=label?'none':'';$('.hint').hidden=!!meta;
+ studyBtn.hidden=!studies[id];
+ studyBtn.textContent=t(id==='display'?'작동 원리 ↗|How it works ↗':id==='agent'?'실행 과정 ↗|Walkthrough ↗':'판단 과정 ↗|Decisions ↗');
+ studyBtn.onclick=()=>openStudy(id);
+ canvas.setAttribute('aria-label',t(work[byId(id)].heading)+' · '+hint.textContent)
+}
+function mirrorStudy(){
+ if(!guide.open)return;
+ const preview=guide.querySelector('canvas');
+ if(!preview)return;
+ if(preview.width!==canvas.width||preview.height!==canvas.height){
+  preview.width=canvas.width;preview.height=canvas.height
+ }
+ const c=preview.getContext('2d');c.clearRect(0,0,preview.width,preview.height);c.drawImage(canvas,0,0)
+}
+function openStudy(id){
+ goTo(id);
+ const [title,...steps]=studies[id];
+ guide.innerHTML='<div class="study-head"><h2 id="decision-name">'+esc(t(title))+'</h2><button class="dismiss" aria-label="'+t('닫기|Close')+'">×</button></div><div class="study-steps"></div><canvas class="study-preview" aria-hidden="true"></canvas><div class="study-body" aria-live="polite"></div><div class="study-nav"><span></span><button></button></div>';
+ const bar=guide.querySelector('.study-steps'),close=guide.querySelector('.dismiss'),next=guide.querySelector('.study-nav button');
+ close.onclick=()=>guide.close();
+ const set=i=>{
+  const [name,description]=steps[i];
+  Array.from(bar.children).forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));
+  guide.querySelector('.study-body').innerHTML='<h3>'+esc(t(name))+'</h3><p>'+esc(t(description))+'</p>';
+  const info=guide.querySelector('.study-nav span');
+  info.textContent=(i+1)+' / '+steps.length;
+  next.textContent=i===steps.length-1?t('돌아가기|Done'):t('다음 →|Next →');
+  next.onclick=()=>i===steps.length-1?guide.close():set(i+1);
+  if(Studio){
+   if(id==='display'){Studio.move([-.74,.68,0][i]);Studio.setStep(id,i===1?1:0)}
+   else Studio.setStep(id,id==='views'?Number(i>1):Number(i===steps.length-1));
+   modelUI(id);requestPaint()
+  }
+ };
+ steps.forEach(([name],i)=>{const b=document.createElement('button');b.textContent=t(name);b.onclick=()=>set(i);bar.append(b)});
+ set(0);guide.showModal();mirrorStudy()
+}
+const jump=document.createElement('section');
+jump.className='highlights';
+jump.innerHTML='<p data-i="3D 비전과 AI로 제품 제작과 검증에 쓰이는 도구를 만듭니다.|I build AI agents and 3D vision tools for product teams."></p><div></div>';
+const goTo=id=>{const i=byId(id);if(i>=0)choose(i,false,true)};
+function setLink(id){
+ const u=new URL(location.href);u.searchParams.set('lang',en?'en':'ko');u.hash=id||'';history.replaceState(null,'',u)
+}
+for(const id of roles[focusKey]||roles['applied-ai']){
+ const b=document.createElement('button'),item=work[byId(id)];
+ const h={agent:'경량화 에이전트|Optimization agent',ar:'LG.com 모바일 AR|LG.com mobile AR',nexa:'NEXA ONE',robot:'로봇 카메라|Robot camera',mosaic:'MosaicMVS',display:'실시간 시차|Head tracking',mesh:'메시 경량화|Mesh optimization',cloth:'의상 시뮬레이션|Cloth simulation'};
+ const v={agent:'207.54 → 4.80 MB · 테스트 1건|207.54 → 4.80 MB · one test',ar:'200여 개 모델|200+ models',nexa:'PSNR +1.53 dB · 5개 데이터셋|PSNR +1.53 dB · 5 datasets',robot:'20px 초과 → 5px 미만|>20 px → <5 px',mosaic:'IEEE TMM',display:'4K · 두 화면|4K · dual display'};
+ b.innerHTML='<b data-i="'+esc(h[id]||item.heading)+'"></b><span data-i="'+esc(v[id]||item.intro)+'"></span><i>↘</i>';
+ b.onclick=()=>{choose(byId(id),false);setLink(id)};jump.lastChild.append(b)
+}
+document.querySelector('header').after(jump);
+
+if('scrollRestoration' in history)history.scrollRestoration='manual';
+let entryHash=location.hash.slice(1);
+for(const event of ['wheel','keydown','pointerdown','touchstart'])window.addEventListener(event,()=>{entryHash=''}, {passive:true});
+function restoreEntry(){if(entryHash)goTo(entryHash)}
+window.addEventListener('load',()=>requestAnimationFrame(restoreEntry));
+window.addEventListener('hashchange',()=>{const i=byId(location.hash.slice(1));entryHash='';if(i>=0)choose(i,false)});
+language();document.fonts.ready.then(()=>requestAnimationFrame(()=>{
+ layout();syncScroll();
+ restoreEntry()
 }));
 function prepare(deadline){
  const next=work.find(w=>!cache.has(w.id));if(!next)return;
