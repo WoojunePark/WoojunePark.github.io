@@ -24,7 +24,7 @@ const colors=['#00a680','#9753e9','#2677ef','#f28825'], labels=['3D 비전|3D Vi
 let en=false,active=-1,field=-1;
 const mobile=matchMedia('(max-width:900px)');
 const systemMotion=matchMedia('(prefers-reduced-motion:reduce)');
-let explicitMotion=false;
+const explicitMotion=new URLSearchParams(location.search).get('motion')==='on';
 const reduce={matches:!explicitMotion&&systemMotion.matches};
 const t=s=>(s.split('|')[en?1:0]||s.split('|')[0]).replaceAll('￨','|');
 const detail=$('#detail'),stream=$('#stream'),graph=$('#graph');
@@ -191,7 +191,6 @@ const cloud=new Float32Array(count*3);
 let shape=null,turn=0,pitch=0,holding=null,drawPending=0;
 const wireCanvas=document.createElement('canvas');
 let wireDirty=true,mix=0,meshWanted=false;
-const modeBtn=$('.mode');
 const raster=document.createElement('canvas'),buf=raster.getContext('2d');
 let pixels,bits;
 const rgb=pointColors.map(hex=>{let v=parseInt(hex.slice(1),16);return (v>>16)|v&65280|(v&255)<<16});
@@ -219,17 +218,12 @@ function metrics(){
 }
 
 function status(){
- const w=work[active],on=meshWanted;
- const title=on?t('Point Cloud 보기|Show point cloud'):t('Mesh 보기|Show mesh');
- modeBtn.disabled=!w.mesh;
- modeBtn.innerHTML='<svg viewBox="0 0 16 16" fill="currentColor">'+(!on?'<path d="M2 12L6 2L14 6L12 14L2 12L14 6M6 2L12 14" stroke="currentColor" fill="none"/>':Array.from({length:9},(_,i)=>'<circle cx="'+(3+i%3*5)+'" cy="'+(3+5*Math.floor(i/3))+'" r="1.25"/>').join(''))+'</svg>';
- modeBtn.setAttribute('aria-label',title);modeBtn.title=title;
- modeBtn.setAttribute('aria-pressed',String(meshWanted));
+ const w=work[active];
  $('.hint span').textContent=t(w.id==='display'?'드래그로 시점 이동|Drag to move':'드래그로 회전|Drag to rotate');
  canvas.setAttribute('aria-label',t(w.heading)+t(' 3D. 방향키로 조작| 3D. Use arrow keys'))
 }
 // Scroll controls every point. No clock, threshold-triggered morph, or remembered source frame.
-const hiddenMesh=new Set();
+let shownId='';
 let aShape,bShape,amount=0,parallax=0,orbitAlpha=0;
 function updateCloud(left,right,t){
  const a=work[left],b=work[right];
@@ -237,16 +231,13 @@ function updateCloud(left,right,t){
  const main=t<.5?a:b;
  const nearest=t<.5?aShape:bShape;
  if(shape!==nearest){shape=nearest;wireDirty=true}
- const before=mix;
- meshWanted=!!shape.mesh&&!hiddenMesh.has(main.id);
+ meshWanted=!!shape.mesh;
  mix=meshWanted?ease(limit(1-min(t,1-t)/.25)):0;
  const weight=pred=>(pred(a)?1-t:0)+(pred(b)?t:0);
  parallax=weight(w=>w.id==='display');
  orbitAlpha=weight(w=>w.id==='nexa'||w.id==='views');
  for(let j=0;j<cloud.length;j++)cloud[j]=aShape.xyz[j]*(1-t)+bShape.xyz[j]*t;
- if((before>.45)!==(mix>.45)||modeBtn.dataset.current!==main.id){
-  modeBtn.dataset.current=main.id;status()
- }
+ if(shownId!==main.id){shownId=main.id;status()}
  paint()
 }
 function projection(x,y,z){
@@ -327,12 +318,6 @@ canvas.onpointermove=e=>{if(holding)rotate(holding[2]+(e.clientX-holding[0])*.01
 canvas.onlostpointercapture=()=>holding=null;
 canvas.onkeydown=e=>{if(!e.key.startsWith('Arrow'))return;e.preventDefault();rotate(turn+(e.key==='ArrowLeft'?-.22:e.key==='ArrowRight'?.22:0),pitch+(e.key==='ArrowUp'?-.14:e.key==='ArrowDown'?.14:0))};
 
-modeBtn.onclick=()=>{
- if(!shape.mesh)return;
- const id=work[active].id;
- if(hiddenMesh.has(id))hiddenMesh.delete(id);else hiddenMesh.add(id);
- syncScroll();status()
-};
 new ResizeObserver(requestPaint).observe(canvas);
 
 const related={nexa:['display','views'],robot:['rig','scene'],views:['nexa','mosaic'],scene:['agent','robot'],display:['ar','nexa'],agent:['ar','scene'],ar:['mesh','agent'],mesh:['shirt','ar'],shirt:['cloth','mesh'],cloth:['shirt','mesh'],rig:['robot','mosaic'],mosaic:['rig','light'],array:['structured','robot'],structured:['array','sfm'],light:['mosaic','rig'],sfm:['structured','nexa'],sisr:['light','mosaic']};
@@ -430,7 +415,7 @@ function applyFilters(tag='',category=-1,keep=active){
   for(const [el] of movers){el.style.transform='';el.style.opacity=''}
   filtering=null;
   copyPanel.style.opacity='';copyPanel.style.translate='';
-  if(changeShape)updateCloud(visible[segment],visible[Math.min(segment+1,visible.length-1)],reduce.matches?Math.round(progress):progress)
+  if(changeShape)updateCloud(visible[segment],visible[Math.min(segment+1,visible.length-1)],reduce.matches?Math.round(progress):settle(progress))
  };
  graph.classList.add('reconnecting');
  function animate(now){
@@ -494,7 +479,8 @@ const filters=['전체|All',...labels].map((s,i)=>{
  };
  $('.filters').append(b);return b
 });
-let visible=[],centers=[],routes=[],pins=[],topY=0,anchor=0,at=0,scrollFrame=0;
+let visible=[],centers=[],lines=[],routes=[],pins=[],topY=0,anchor=0,at=0,scrollFrame=0;
+const dock=()=>$('.stage').offsetHeight+read.offsetHeight+parseFloat(getComputedStyle(detail).paddingTop);
 let expandedAt=0;
 function expand(on){
  detail.classList.toggle('expanded',on&&mobile.matches);read.setAttribute('aria-expanded',String(on&&mobile.matches));
@@ -503,7 +489,7 @@ function expand(on){
   copyPanel.style.height='auto';
   copyPanel.replaceChildren(storyFor(active));
   pair='';
-  detail.style.setProperty('--lift',($('.stage').offsetHeight+read.offsetHeight-detail.offsetHeight)+'px')
+  detail.style.setProperty('--lift',(dock()-detail.offsetHeight)+'px')
  }
  detail.scrollTop=0;
 }
@@ -550,7 +536,21 @@ function storyFor(i){
  stories.set(i,el);
  return el
 }
-let pair='',heights=[];
+let pair='',heights=[],titleShown=-1;
+// The mobile title never rests between two projects. It changes once, at the midpoint.
+function showTitle(i){
+ if(titleShown===i)return;
+ const slot=read.firstChild,old=slot.lastElementChild,dir=i>titleShown?1:-1,first=titleShown<0;
+ titleShown=i;
+ const next=document.createElement('b');next.textContent=t(work[i].heading);
+ if(first||reduce.matches||!old||!next.animate){slot.replaceChildren(next);return}
+ for(const stale of Array.from(slot.children))if(stale!==old)stale.remove();
+ slot.append(next);
+ const timing={duration:300,easing:'cubic-bezier(.2,.7,.2,1)',fill:'both'};
+ old.animate([{transform:'translateY(0)',opacity:1},{transform:'translateY('+(-dir*55)+'%)',opacity:0}],timing);
+ setTimeout(()=>old.remove(),340);
+ next.animate([{transform:'translateY('+(dir*55)+'%)',opacity:0},{transform:'translateY(0)',opacity:1}],timing)
+}
 function renderText(a,b,fraction){
  const key=a+','+b;
  if(key!==pair){
@@ -559,7 +559,6 @@ function renderText(a,b,fraction){
   for(const old of Array.from(copyPanel.children))if(!next.includes(old))old.remove();
   next.forEach((el,i)=>{if(copyPanel.children[i]!==el)copyPanel.insertBefore(el,copyPanel.children[i]||null)});
   heights=Array.from(copyPanel.children,node=>node.offsetHeight);
-  read.firstChild.innerHTML='<b>'+esc(t(work[a].heading))+'</b><b>'+esc(t(work[b].heading))+'</b>'
  }
  // One reversible vertical movement. Each block has its own height and a soft edge.
  const f=a===b?0:ease(limit((fraction-.10)/.8));
@@ -577,8 +576,6 @@ function renderText(a,b,fraction){
  place(first,-offset,1-f*f);
  if(second)place(second,h-offset,1-(1-f)*(1-f));
  copyPanel.style.setProperty('--edge',Math.min(24,Math.min(f,1-f)*320)+'px');
- const [oldTitle,newTitle]=read.firstChild.children;
- place(oldTitle,-f*48,1-f);place(newTitle,(1-f)*48,f);
  read.setAttribute('aria-label',t(work[active].heading))
 }
 const svgNS='http://www.w3.org/2000/svg';
@@ -663,6 +660,7 @@ function trace(y){
 // Read the same distance along each segment for the SVG and the point renderer.
 // Text and geometry share one reversible scroll fraction.
 let stops=[],progress=0,segment=0;
+const settle=t=>limit((t-.28)/.44);
 function syncScroll(){
  scrollFrame=0;
  if(!stops.length)return;
@@ -678,15 +676,39 @@ function syncScroll(){
  segment=j;progress=t;
  const nearest=t<.5?j:k;
  select(visible[nearest]);
- const blend=reduce.matches?Number(nearest===k):t;
+ const blend=reduce.matches?Number(nearest===k):t,shown=reduce.matches?blend:settle(t);
  at=centers[j]+(centers[k]-centers[j])*blend;
  trace(at);
  for(const p of pins){
-  const weight=p.n===visible[j]?1-blend:p.n===visible[k]?blend:0;
+  const weight=p.n===visible[j]?1-shown:p.n===visible[k]?shown:0;
   p.g.style.setProperty('--blend',weight.toFixed(4))
  }
- renderText(visible[j],visible[k],blend);
- updateCloud(visible[j],visible[k],blend)
+ renderText(visible[j],visible[k],shown);
+ showTitle(visible[nearest]);
+ updateCloud(visible[j],visible[k],shown)
+}
+// Let the reading line slide down over the last rows, so the page ends at the last row and not on an empty screen.
+function fitEnd(fixed){
+ const gap=mobile.matches?6:12,n=stops.length,main=$('main');
+ stream.style.paddingBottom=gap+'px';main.style.paddingBottom='';
+ // Beside a short filtered list the page length would follow the text panel, so that list keeps its full scroll room.
+ if(!mobile.matches&&stream.offsetHeight<innerHeight){
+  stream.style.paddingBottom=Math.max(60,Math.ceil(innerHeight+stops[n-1]-topY-centers[n-1]-rows[visible[n-1]].offsetHeight*.5))+'px';
+  return
+ }
+ // The page's own length, also when it is shorter than the screen.
+ const end=$('footer').getBoundingClientRect().bottom+scrollY-innerHeight;
+ let over=stops[n-1]-end;
+ if(over<=0)return;
+ let a=n-1;
+ while(a>0&&stops[n-1]-stops[a]<2.5*over)a--;
+ a=Math.max(a,fixed,0);
+ // A short list cannot absorb the difference. The rest becomes space under the list.
+ const zone=stops[n-1]-stops[a],need=Math.min(zone,64*(n-1-a)),extra=Math.max(0,Math.ceil(need-(zone-over)));
+ if(extra){main.style.paddingBottom=(parseFloat(getComputedStyle(main).paddingBottom)+extra)+'px';over-=extra}
+ if(!zone)return;
+ const from=stops[a],ratio=(zone-over)/zone;
+ for(let k=a+1;k<n;k++)stops[k]=Math.max(stops[k-1]+1,Math.round(from+(stops[k]-from)*ratio))
 }
 function layout(lock=null){
  finishFilter();
@@ -695,8 +717,8 @@ function layout(lock=null){
  filters.slice(1).forEach((b,i)=>b.disabled=!work.some(w=>w.fields.includes(i)));
  if(mobile.matches&&bar.parentNode!==main)main.insertBefore(bar,stream);
  if(!mobile.matches&&bar.parentNode===main)main.before(bar);
- document.documentElement.style.setProperty('--stage-height',($('.stage').offsetHeight+read.offsetHeight)+'px');
- pair='';stories.clear();
+ document.documentElement.style.setProperty('--stage-height',dock()+'px');
+ pair='';titleShown=-1;stories.clear();
  const nav=bar.offsetHeight;
  document.documentElement.style.setProperty('--nav',nav+'px');
  filters.forEach((b,i)=>b.setAttribute('aria-pressed',!technology&&field===i-1));
@@ -705,20 +727,22 @@ function layout(lock=null){
  showFilters();
  topY=stream.getBoundingClientRect().top+scrollY;
  const base=stream.getBoundingClientRect().top;
+ const half=visible.map(i=>rows[i].offsetHeight/2);
  centers=visible.map(i=>{const r=rows[i].getBoundingClientRect();return r.top-base+r.height/2});
- anchor=mobile.matches?nav+$('.stage').offsetHeight+read.offsetHeight+centers[0]+6:min(topY+centers[0],max(nav+centers[0]+30,innerHeight*.37));
+ // On a phone every row stops with its top just under the branch header. On a wide screen its middle meets the reading line.
+ lines=centers.map((y,j)=>mobile.matches?y-half[j]:y);
+ anchor=mobile.matches?nav+dock()+4:min(topY+centers[0],max(nav+centers[0]+30,innerHeight*.37));
  document.documentElement.style.setProperty('--focus',anchor+'px');
- stops=centers.map((y,j)=>j?Math.round(topY+y-anchor):0);
+ stops=lines.map((y,j)=>j?Math.round(topY+y-anchor):0);
  let goal;
  if(lock){
   const j=visible.indexOf(lock.i);
   const offset=topY+centers[j]-lock.y;
   const minY=Math.min(lock.oldY,document.querySelector('header').getBoundingClientRect().height);
-  const pad=Math.ceil(Math.max(0,minY-offset,j-offset));
-  if(pad){stream.style.paddingTop=pad+'px';centers=centers.map(y=>y+pad)}
-  goal=Math.round(offset+pad);
-  // Keep the chosen project at the same screen pixel. Gradually recover the usual reading line.
-  const natural=centers.map(y=>topY+y-anchor);
+  // Keep the chosen project at the same screen pixel where the shorter list allows it, never by adding space above the list.
+  goal=Math.round(Math.max(offset,minY,j));
+  // Gradually recover the usual reading line.
+  const natural=lines.map(y=>topY+y-anchor);
   const shift=goal-natural[j];
   stops=natural.map((v,k)=>Math.round(v+shift*Math.max(0,1-Math.abs(k-j)/Math.max(3,Math.ceil(Math.abs(shift)/80)))));
   stops[j]=goal;
@@ -726,7 +750,7 @@ function layout(lock=null){
   for(let k=j+1;k<stops.length;k++)stops[k]=Math.max(stops[k-1]+1,stops[k]);
   if(j>0)stops[0]=0
  }
- stream.style.paddingBottom=Math.max(60,Math.ceil(innerHeight+stops.at(-1)-topY-centers.at(-1)-rows[visible.at(-1)].offsetHeight*.5))+'px';
+ fitEnd(lock?visible.indexOf(lock.i):-1);
  buildGraph();
  if(goal!=null)window.scrollTo({top:goal,behavior:'instant'});
  syncScroll()
@@ -754,24 +778,14 @@ function language(){
  syncScroll();select(active,true);status()
 }
 
-$('.lang').onclick=()=>{en=!en;language();motionControl()};
+$('.lang').onclick=()=>{en=!en;language()};
 let resizeFrame;
 function reflow(){cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{expand(false);layout()})}
 window.addEventListener('resize',reflow);
-function motionControl(){
- const button=$('#motion');
- const title=reduce.matches?t('모션 켜기|Enable motion'):t('모션 끄기|Disable motion');
- button.title=title;button.setAttribute('aria-label',title);button.setAttribute('aria-pressed',String(!reduce.matches));
- button.innerHTML='<svg width="17" height="17" viewBox="0 0 20 20" fill="currentColor">'+(reduce.matches?'<path d="M5 3l12 7-12 7z"/>':'<rect x="5" y="4" width="3.2" height="12" rx="1.3"/><rect x="12" y="4" width="3.2" height="12" rx="1.3"/>')+'</svg>';
-}
-function setMotion(off){
- reduce.matches=off;motionControl();layout();
- syncScroll()
-}
-$('#motion').onclick=()=>{explicitMotion=true;setMotion(!reduce.matches)};
-systemMotion.onchange=()=>{if(!explicitMotion)setMotion(systemMotion.matches)};
+// Motion follows the system setting. ?motion=on shows it regardless (local review).
+systemMotion.onchange=()=>{if(!explicitMotion){reduce.matches=systemMotion.matches;layout();syncScroll()}};
 new ResizeObserver(()=>detail.style.setProperty('--detail-height',detail.offsetHeight+'px')).observe(detail);
-language();motionControl();document.fonts.ready.then(()=>requestAnimationFrame(()=>{
+language();document.fonts.ready.then(()=>requestAnimationFrame(()=>{
  layout();
 
 }));

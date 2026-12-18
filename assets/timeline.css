@@ -454,4 +454,19 @@ h3{font-weight:680;letter-spacing:-.026em}
 
 .skip{position:fixed;left:1rem;top:-10rem;z-index:50;padding:12px;background:white;color:#125ac6}
 .skip:focus{top:1rem}
+
+/* Phone: the model keeps a small inset from the top edge, and every row starts at the same distance under the branch header. */
+@media(max-width:900px){
+ #detail{padding-top:8px}
+ .row{justify-content:flex-start}
+}
+
+/* Short footer: links and icons on the left, back to top on the right. */
+main{padding-bottom:8px}
+footer{padding:10px 0 14px;flex-wrap:nowrap}
+footer .icon{min-width:40px;justify-content:center;color:#4b5360}
+footer .icon:hover{color:var(--blue)}
+.contact{gap:18px}
+footer .top{white-space:nowrap}
+@media(max-width:620px){.contact{gap:12px}footer{padding:6px 0 10px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
