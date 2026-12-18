@@ -3,7 +3,7 @@ const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 const indicators={
  mosaic:{label:'IF 9.7',year:2024,source:'https://topj.lib.whu.edu.cn/show.asp?cat=sci&id=4611'},
  array:{label:'IF 1.6',year:2024,source:'https://topj.lib.whu.edu.cn/show.asp?cat=esi&id=3690'},
- structured:{label:'ICORE C',year:2026,source:'https://portal.core.edu.au/conf-ranks/2317/'}
+ structured:{caption:'IEEE CAS Society 대표 학술대회|IEEE CAS Society flagship conference',description:'IEEE 회로·시스템학회(CASS)의 대표 국제학술대회|Flagship conference of the IEEE Circuits and Systems Society',source:'https://2026.ieee-iscas.org/about/index.html'}
 };
 function loadProjects(list){
  return list.map(p=>{
@@ -210,7 +210,7 @@ let W=0,H=0,S=1,D=1;
 function metrics(){
  const w=canvas.clientWidth,h=canvas.clientHeight,d=min(devicePixelRatio||1,1.75);
  if(W===w&&H===h&&D===d)return;
- W=w;H=h;D=d;S=min((H-38)*.36,W*.285);
+ W=w;H=h;D=d;S=min((H-38)*.345,W*.275);
  canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);
  raster.width=canvas.width;raster.height=canvas.height;
  pixels=buf.createImageData(raster.width,raster.height);bits=new Uint32Array(pixels.data.buffer);
@@ -242,7 +242,7 @@ function updateCloud(left,right,t){
 }
 function projection(x,y,z){
  const r=8*S/(8-z);
- return [W/2+x*r,H*.5-13-y*r,z]
+ return [W/2+x*r,H*.49-y*r,z]
 }
 
 function wireImage(){
@@ -268,7 +268,7 @@ function paint(){
  if(drawPending)cancelAnimationFrame(drawPending);
  drawPending=0;metrics();if(!W||!H||!shape)return;
  ctx.clearRect(0,0,W,H);
- ctx.save();ctx.translate(W*.5,H*.5-13+S*1.06);ctx.scale(1,.15);
+ ctx.save();ctx.translate(W*.5,H*.49+S*1.06);ctx.scale(1,.15);
  const shadow=ctx.createRadialGradient(0,0,0,0,0,1.38*S);
  shadow.addColorStop(0,'#1e37632c');shadow.addColorStop(1,'#1e376300');
  ctx.fillStyle=shadow;ctx.fillRect(-S*2,-S*2,S*4,S*4);ctx.restore();
@@ -296,14 +296,14 @@ function paint(){
    }
    const alpha=limit(.71+.34*d,.26,.98)*(.88+.12*radial[j]);
    const l=unit*(1.55+.5*radial[j+1]+.38*d);
-   splat((W*.5+X)*D,(H*.5-13+Y)*D,l*D,alpha,paletteMix[aShape.shades[i]*rgb.length+bShape.shades[i]])
+   splat((W*.5+X)*D,(H*.49+Y)*D,l*D,alpha,paletteMix[aShape.shades[i]*rgb.length+bShape.shades[i]])
   }
   buf.putImageData(pixels,0,0);ctx.globalAlpha=1-mix*mix;ctx.drawImage(raster,0,0,W,H)
  }
  if(mix>0){wireImage();ctx.globalAlpha=mix;ctx.drawImage(wireCanvas,0,0,W,H)}
  ctx.globalAlpha=1;
  if(orbitAlpha>0){
-  ctx.save();ctx.translate(W/2,H*.5-13);ctx.rotate(-.24);ctx.globalAlpha=orbitAlpha;
+  ctx.save();ctx.translate(W/2,H*.49);ctx.rotate(-.24);ctx.globalAlpha=orbitAlpha;
   const rx=min(W*.44,S*1.95),ry=S*.62;
   ctx.lineWidth=1;ctx.strokeStyle='#277ff381';ctx.fillStyle='#2571e4';
   ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,TAU);ctx.stroke();
@@ -321,22 +321,61 @@ canvas.onkeydown=e=>{if(!e.key.startsWith('Arrow'))return;e.preventDefault();rot
 new ResizeObserver(requestPaint).observe(canvas);
 
 const related={nexa:['display','views'],robot:['rig','scene'],views:['nexa','mosaic'],scene:['agent','robot'],display:['ar','nexa'],agent:['ar','scene'],ar:['mesh','agent'],mesh:['shirt','ar'],shirt:['cloth','mesh'],cloth:['shirt','mesh'],rig:['robot','mosaic'],mosaic:['rig','light'],array:['structured','robot'],structured:['array','sfm'],light:['mosaic','rig'],sfm:['structured','nexa'],sisr:['light','mosaic']};
-let technology='';
-const read=$('#read'),byId=id=>work.findIndex(w=>w.id===id),matches=w=>technology?w.tags.includes(technology):field<0||w.fields.includes(field);
+let technology='',papersOnly=false;
+const inScope=w=>!papersOnly||w.paper;
+const read=$('#read'),byId=id=>work.findIndex(w=>w.id===id),matches=w=>inScope(w)&&(technology?w.tags.includes(technology):field<0||w.fields.includes(field));
+const penIcon='<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m13 6 5 5-3 8-12 2 2-12zM13 6l3-3 5 5-3 3M3 21l6-6"/><circle cx="10.5" cy="13.5" r="2"/></svg>';
 const paperIcon='<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 1.5h6l4 4v9H3zM9 2v4h4M5 9h6M5 12h4"/></svg>';
 
 const summary=document.createElement('button');
 summary.className='filter-summary';summary.hidden=true;
-$('.bar').append(summary);
+const toolbar=document.createElement('div'),scope=document.createElement('div');
+toolbar.className='timeline-toolbar';scope.className='scope';
+scope.setAttribute('role','group');
+const [allButton,paperButton]=['전체|All','논문|Papers'].map((label,i)=>{
+ const button=document.createElement('button');
+ button.type='button';button.setAttribute('aria-controls','stream');
+ button.innerHTML=(i?paperIcon:'')+'<span data-i="'+label+'"></span>';
+ button.onclick=()=>applyFilters('',-1,active,i===1&&!papersOnly);
+ scope.append(button);return button
+});
+toolbar.append($('.bar h2'),summary,scope);
+$('.bar').append(toolbar);
 function chips(w,compact=false){
- const tags=compact?w.tags.slice(0,w.id==='display'?3:4):w.tags;
+ const tags=w.tags;
 
  return '<span class="stack">'+tags.map(tag=>{
    const tone=/^(Camera|C[+][+]|NumPy|OpenCV|Open3D|OCR|Gaussian|Structure|Multi-View|Bundle|Postshot|Forward)/.test(tag)?'jade':
     /^(MCP|LangGraph|Nemotron|Quantization|RapidCompact|Super-Resolution)/.test(tag)?'violet':
     /^(Unity|ELoom3D|VStitcher|Isaac Sim|Motion Tracking)/.test(tag)?'sand':'sky';
-   return '<button type="button" class="tag '+tone+'" aria-pressed="'+(tag===technology)+'" data-tech="'+esc(tag)+'">'+esc(tag)+'</button>'
- }).join('')+'</span>'
+   return '<button type="button" class="tag '+tone+'" aria-pressed="'+(tag===technology)+'" data-tech="'+esc(tag)+'" title="'+esc(tag)+'">'+esc(tag)+'</button>'
+ }).join('')+(compact&&tags.length>1?'<button type="button" class="more-tags" hidden>…</button>':'')+'</span>'
+}
+
+// Measure all rows together. Leave the complete, clickable list in the detail view.
+function fitRowTags(){
+ const stacks=visible.map(i=>rows[i].querySelector('.stack')).filter(s=>s.childElementCount>1);
+ for(const stack of stacks){
+  for(const el of stack.children)el.hidden=el.classList.contains('more-tags')
+ }
+ const sizes=stacks.map(stack=>{
+  const tags=Array.from(stack.querySelectorAll('.tag'));
+  const gap=parseFloat(getComputedStyle(stack).columnGap);
+  const available=stack.getBoundingClientRect().width;
+  const ends=tags.map(el=>el.getBoundingClientRect().right-stack.getBoundingClientRect().left);
+  return {tags,available,gap,ends}
+ });
+ stacks.forEach((stack,i)=>{
+  const {tags,available,gap,ends}=sizes[i];
+  if(ends.at(-1)<=available+.1)return;
+  const count=Math.max(1,ends.filter(end=>end+gap+28<=available).length);
+  const extra=tags.slice(count);
+  extra.forEach(tag=>tag.hidden=true);
+  const more=stack.lastElementChild;
+  more.hidden=false;
+  more.title=extra.map(tag=>tag.dataset.tech).join(', ');
+  more.setAttribute('aria-label',t('기술 전체 보기|Show all technologies')+' · '+more.title)
+ })
 }
 
 let filtering=null;
@@ -345,8 +384,8 @@ const mid=r=>r.top+r.height/2;
 function finishFilter(){
  if(filtering)filtering()
 }
-function applyFilters(tag='',category=-1,keep=active){
- if(tag===technology&&category===field)return;
+function applyFilters(tag='',category=-1,keep=active,onlyPapers=papersOnly){
+ if(tag===technology&&category===field&&papersOnly===onlyPapers)return;
  finishFilter();
  const before=new Map(visible.map(n=>[n,boundsOf(n)]));
  const old={routes,pins,centers,ids:visible,top:stream.getBoundingClientRect().top};
@@ -356,16 +395,26 @@ function applyFilters(tag='',category=-1,keep=active){
  const oldCloud=cloud.slice(),oldShape=shape,oldMix=mix,oldAlpha=orbitAlpha;
  const oldActive=active;
  const clones=new Map(visible.map(i=>[i,rows[i].cloneNode(true)]));
- technology=tag;field=category;
+ const scopeChanged=onlyPapers!==papersOnly;
+ papersOnly=onlyPapers;technology=tag;field=category;
  if(!work.some(matches)){technology='';field=-1}
+ let source=keep;
  const survivors=visible.filter(n=>matches(work[n]));
- if(!survivors.includes(keep))keep=survivors.sort((a,b)=>Math.abs(a-keep)-Math.abs(b-keep))[0];
- const wanted=keep==null?null:{i:keep,y:mid(before.get(keep)),oldY};
+ if(!survivors.includes(keep)){
+  source=keep=survivors.sort((a,b)=>Math.abs(a-active)-Math.abs(b-active))[0];
+  if(scopeChanged){
+   const nearest=work.map((_,i)=>i).filter(i=>matches(work[i])).sort((a,b)=>Math.abs(a-active)-Math.abs(b-active))[0];
+   const r=before.get(nearest);
+   // When no nearby paper is in view, bring the nearest one to the current reading position.
+   keep=nearest;source=!r||r.bottom<$('.bar').getBoundingClientRect().bottom||r.top>innerHeight?oldActive:nearest
+  }
+ }
+ const wanted=keep==null?null:{i:keep,y:mid(before.get(source)),oldY};
  expand(false);
  layout(wanted);
  if(!wanted)choose(visible[0],false,true);
  if(tag)summary.focus({preventScroll:true});
- else if(category<0)filters[0].focus({preventScroll:true});
+ else if(category<0)(papersOnly?paperButton:allButton).focus({preventScroll:true});
  if(reduce.matches)return;
  const endCloud=cloud.slice(),endMix=mix,endAlpha=orbitAlpha;
  const changeShape=oldShape!==shape||oldMix!==endMix||oldCloud.some((v,i)=>v!==endCloud[i]);
@@ -448,35 +497,44 @@ document.addEventListener('click',e=>{
  const tag=btn.dataset.tech;
  applyFilters(tag===technology?'':tag,-1,i)
 });
+function venueCaption(metric){
+ return '<span class="full-name" data-i="'+esc(metric.caption)+'">'+t(metric.caption)+'</span><span class="short-name"><span class="society">CASS </span><span data-i="대표 학술대회|Flagship">'+t('대표 학술대회|Flagship')+'</span></span>'
+}
 const rows=work.map((w,i)=>{
  const r=document.createElement('div');r.className='row';r.dataset.id=w.id;
- const metric=indicators[w.id], stamp=metric?'<span class="metric">'+metric.label+' ('+metric.year+')</span>':'';
- const venue=w.paper?'<em title="'+w.tech+'">'+paperIcon+'<span data-i="'+w.venue+'"></span></em>'+stamp:'';
+ const metric=indicators[w.id];
+ const stamp=metric?.caption?'<span class="metric distinction">'+venueCaption(metric)+'</span>':metric?'<span class="metric">'+metric.label+' ('+metric.year+')</span>':'';
+ const venue=w.paper?'<span class="credit"><span class="venue" title="'+esc(w.tech)+'">'+paperIcon+'<span data-i="'+esc(w.venue)+'"></span></span>'+stamp+'</span>':'';
+ const author=w.paper?'<span class="authorship">'+penIcon+'<span data-i="'+esc(w.rank)+'"></span></span>':'';
+ r.classList.toggle('publication',!!w.paper);
  const result=w.result?'<span class="outcome"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.6"/><path d="m5.1 8 2.1 2.1 3.8-4.2"/></svg><span data-i="'+esc(w.result)+'"></span></span>':'';
- r.innerHTML='<button class="commit"><time>'+esc(w.date)+venue+'</time><strong data-i="'+esc(w.heading)+'"></strong><small data-i="'+esc(w.intro)+'"></small>'+result+'</button>'+chips(w,true);
+ r.innerHTML='<button class="commit"><time>'+esc(w.date)+author+'</time><strong data-i="'+esc(w.heading)+'"></strong><small data-i="'+esc(w.intro)+'"></small>'+venue+result+'</button>'+chips(w,true);
  r.firstChild.onclick=()=>choose(i,true);
+ const more=r.querySelector('.more-tags');
+ if(more)more.onclick=()=>choose(i,true);
  stream.append(r);return r
 });
 function showFilters(){
  $('.bar h2').hidden=!!technology;
- filters[0].hidden=!!technology;
+ allButton.setAttribute('aria-pressed',String(!papersOnly&&!technology&&field===-1));
+ paperButton.setAttribute('aria-pressed',String(papersOnly));
+ paperButton.disabled=!work.some(w=>w.paper);
  summary.hidden=!technology;
  if(technology){
+  summary.title=technology;
   summary.innerHTML='<b>'+esc(technology)+'</b><span>'+visible.length+'</span><span aria-hidden="true">×</span>';
   summary.setAttribute('aria-label',technology+' · '+visible.length+t('건, 필터 해제| results, clear filter'))
  }
  rows.forEach((r,i)=>{
   const w=work[i];
   if(!r.hidden)for(const button of r.querySelectorAll('.tag'))button.setAttribute('aria-pressed',String(button.dataset.tech===technology));
-  r.firstChild.setAttribute('aria-label',[w.date,t(w.heading),t(w.intro),t(w.result||w.venue||''),...w.fields.map(k=>t(labels[k]))].join(', '));
+  r.firstChild.setAttribute('aria-label',[w.date,t(w.heading),t(w.intro),t(w.result||w.venue||''),t(w.rank||''),...w.fields.map(k=>t(labels[k]))].join(', '));
  });
 }
-const filters=['전체|All',...labels].map((s,i)=>{
- const b=document.createElement('button');b.innerHTML=i?'<span data-i="'+s+'"></span><span class="abbr">'+['3D','AI','CG','Sim'][i-1]+'</span>'+dot(i-1):'<span data-i="전체|All"></span>';
- b.setAttribute('aria-label',s);b.title=s;
- b.onclick=()=>{
-  applyFilters('',field===i-1?-1:i-1)
- };
+const filters=labels.map((s,i)=>{
+ const b=document.createElement('button');
+ b.innerHTML='<span data-i="'+s+'"></span><span class="abbr">'+['3D','AI','CG','Sim'][i]+'</span>'+dot(i);
+ b.onclick=()=>applyFilters('',field===i?-1:i);
  $('.filters').append(b);return b
 });
 let visible=[],centers=[],lines=[],routes=[],pins=[],topY=0,anchor=0,at=0,scrollFrame=0;
@@ -494,7 +552,7 @@ function expand(on){
  detail.scrollTop=0;
 }
 read.onclick=()=>{if(detail.classList.contains('expanded')){expand(false);syncScroll()}else choose(active,true,true)};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(detail.classList.contains('expanded')){expand(false);read.focus({preventScroll:true})}else if(technology||field>=0)applyFilters()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(detail.classList.contains('expanded')){expand(false);read.focus({preventScroll:true})}else if(technology||field>=0)applyFilters();else if(papersOnly)applyFilters('',-1,active,false)}});
 function select(i,force=false){
  if(active===i&&!force)return;
  if(active>=0)rows[active].firstChild.removeAttribute('aria-current');
@@ -511,15 +569,26 @@ function storyFor(i){
  el.className='story'+(w.paper?' paper':'');el.dataset.id=w.id;
  el.append($('#story').content.cloneNode(true));
  const find=s=>el.querySelector(s);
- find('.topics').innerHTML=w.fields.map(k=>'<span>'+dot(k)+t(labels[k])+'</span>').join('')+(w.paper?'<span>'+t(w.rank)+'</span>':'');
+ find('.topics').innerHTML=w.fields.map(k=>'<span>'+dot(k)+t(labels[k])+'</span>').join('')+(w.paper?'<span>'+penIcon+t(w.rank)+'</span>':'');
  find('h3').textContent=t(w.title);find('.words').innerHTML=t(w.detail).split('\n').map(p=>'<p>'+esc(p)+'</p>').join('');
  find('.tools').innerHTML=(w.paper?'<p>'+w.tech+(w.note?' · '+t(w.note):'')+'</p>':'')+chips(w);
  const metric=indicators[w.id];
  if(metric){
   const ref=document.createElement('a');ref.href=metric.source;ref.target='_blank';ref.rel='noopener';ref.className='metric-link';
-  ref.textContent=metric.label+' ('+metric.year+') ↗';
-  ref.title=t('게재처 지표 출처|Venue metric source');
-  find('.tools p').append(' · ',ref)
+  const line=find('.tools p');
+  if(metric.caption){
+   line.classList.add('conference');
+   line.title=w.tech;
+   line.textContent=w.venue;
+   ref.classList.add('venue-source');
+   ref.innerHTML=venueCaption(metric)+' ↗';
+   ref.title=t(metric.description);
+   ref.setAttribute('aria-label',ref.title)
+  }else{
+   ref.textContent=metric.label+' ('+metric.year+') ↗';
+   ref.title=t('게재처 지표 출처|Venue metric source')
+  }
+  line.append(' · ',ref)
  }
  const a=find('.visit'),doi=w.link.startsWith('https://doi.org/');
  a.hidden=!w.link;a.href=doi?w.link:'./'+(w.link==='publications'?'publications':'portfolio/'+w.link)+'/';
@@ -584,11 +653,20 @@ function svg(parent,name,attrs){
  for(const [key,value] of Object.entries(attrs))el.setAttribute(key,value);
  parent.append(el);return el
 }
+// Keep the paper glyph inside one pin so it follows both copies of a reconnecting graph.
+function markPaper(pin,small){
+ const size=small?16:20,offset=small?17:26;
+ const mark=svg(pin,'g',{class:'paper-mark',transform:'translate('+offset+' 0) scale('+(size/16)+') translate(-8 -8)'});
+ svg(mark,'rect',{x:0,y:0,width:16,height:16,rx:3,fill:'white'});
+ svg(mark,'polygon',{points:'3,1.5 9,1.5 13,5.5 13,14.5 3,14.5'});
+ svg(mark,'polyline',{points:'9,1.5 9,5.5 13,5.5'});
+ for(const y of [9,11.5])svg(mark,'line',{x1:5.5,y1:y,x2:y===9?10.5:9,y2:y})
+}
 function buildGraph(){
  graph.replaceChildren();pins=[];routes=[];
  const width=graph.clientWidth,small=width<=172;
  const left=graph.getBoundingClientRect().left;
- const tracks=filters.slice(1).map(button=>{const r=button.querySelector('i').getBoundingClientRect();return r.left+r.width/2-left});
+ const tracks=filters.map(button=>{const r=button.querySelector('i').getBoundingClientRect();return r.left+r.width/2-left});
  const x=k=>tracks[k];
  const h=centers.at(-1)+32;graph.setAttribute('height',h);
  for(let k=0;k<4;k++)svg(graph,'path',{class:'rail',d:'M'+x(k)+' 0V'+h});
@@ -634,6 +712,7 @@ function buildGraph(){
    svg(g,'circle',{class:'halo',r:radius*2.2,fill:colors[k]});
    const node=svg(g,'circle',{class:'node',r:radius,stroke:colors[k]});
    svg(g,'circle',{class:'core',r:radius*.55,fill:colors[k]});
+   if(w.paper&&k===Math.max(...w.fields))markPaper(g,small);
    g.onclick=()=>choose(n,true);pins.push({g,n,node,y,k})
   })
  });
@@ -714,17 +793,18 @@ function layout(lock=null){
  finishFilter();
  stream.style.paddingTop="";
  const bar=$('.bar'),main=$('main');
- filters.slice(1).forEach((b,i)=>b.disabled=!work.some(w=>w.fields.includes(i)));
+ filters.forEach((b,i)=>b.disabled=!work.some(w=>inScope(w)&&w.fields.includes(i)));
  if(mobile.matches&&bar.parentNode!==main)main.insertBefore(bar,stream);
  if(!mobile.matches&&bar.parentNode===main)main.before(bar);
  document.documentElement.style.setProperty('--stage-height',dock()+'px');
  pair='';titleShown=-1;stories.clear();
  const nav=bar.offsetHeight;
  document.documentElement.style.setProperty('--nav',nav+'px');
- filters.forEach((b,i)=>b.setAttribute('aria-pressed',!technology&&field===i-1));
+ filters.forEach((b,i)=>b.setAttribute('aria-pressed',!technology&&field===i));
  visible=[];
  rows.forEach((r,i)=>{r.hidden=!matches(work[i]);if(!r.hidden)visible.push(i)});
  showFilters();
+ fitRowTags();
  topY=stream.getBoundingClientRect().top+scrollY;
  const base=stream.getBoundingClientRect().top;
  const half=visible.map(i=>rows[i].offsetHeight/2);
@@ -759,7 +839,7 @@ window.addEventListener('scroll',()=>{if(!scrollFrame)scrollFrame=requestAnimati
 function choose(i,show,instant=false){
  finishFilter();
  expand(false);
- if(!matches(work[i])){field=-1;technology='';layout()}
+ if(!matches(work[i])){papersOnly=false;field=-1;technology='';layout()}
  const target=stops[visible.indexOf(i)],inline=mobile.matches&&show;
  if(inline||instant||reduce.matches||abs(scrollY-target)<2){
   window.scrollTo({top:target,behavior:'instant'});syncScroll();
@@ -770,9 +850,10 @@ function language(){
  const i=segment,p=progress;
  document.documentElement.lang=en?'en':'ko';
  all('[data-i]').forEach(el=>el.textContent=t(el.dataset.i));
+ scope.setAttribute('aria-label',t('목록 필터|Timeline filters'));
  $('.filters').setAttribute('aria-label',t('분야별 모아 보기|Filter by field'));
- filters.forEach((button,k)=>{const label=k?t(labels[k-1]):t('전체|All');button.setAttribute('aria-label',label);button.title=label});
- rows.forEach((r,i)=>r.firstChild.setAttribute('aria-label',[work[i].date,t(work[i].heading),...work[i].fields.map(k=>t(labels[k])),...work[i].tags].join(', ')));
+ filters.forEach((button,k)=>{const label=t(labels[k]);button.setAttribute('aria-label',label);button.title=label});
+ rows.forEach((r,i)=>r.firstChild.setAttribute('aria-label',[work[i].date,t(work[i].heading),...(work[i].paper?[t(work[i].rank),work[i].venue,...(indicators[work[i].id]?.caption?[t(indicators[work[i].id].caption)]:[])]:[]),...work[i].fields.map(k=>t(labels[k])),...work[i].tags].join(', ')));
  expand(false);layout();
  if(stops[i]!=null)window.scrollTo({top:stops[i]+p*((stops[i+1]??stops[i])-stops[i]),behavior:'instant'});
  syncScroll();select(active,true);status()
