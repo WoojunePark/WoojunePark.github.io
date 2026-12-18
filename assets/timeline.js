@@ -24,7 +24,7 @@ const colors=['#00a680','#9753e9','#2677ef','#f28825'], labels=['3D 비전|3D Vi
 let en=false,active=-1,field=-1;
 const mobile=matchMedia('(max-width:900px)');
 const systemMotion=matchMedia('(prefers-reduced-motion:reduce)');
-let explicitMotion=new URLSearchParams(location.search).get('motion')==='on';
+const explicitMotion=new URLSearchParams(location.search).get('motion')==='on';
 const reduce={matches:!explicitMotion&&systemMotion.matches};
 const t=s=>(s.split('|')[en?1:0]||s.split('|')[0]).replaceAll('￨','|');
 const detail=$('#detail'),stream=$('#stream'),graph=$('#graph');
@@ -191,7 +191,6 @@ const cloud=new Float32Array(count*3);
 let shape=null,turn=0,pitch=0,holding=null,drawPending=0;
 const wireCanvas=document.createElement('canvas');
 let wireDirty=true,mix=0,meshWanted=false;
-const modeBtn=$('.mode');
 const raster=document.createElement('canvas'),buf=raster.getContext('2d');
 let pixels,bits;
 const rgb=pointColors.map(hex=>{let v=parseInt(hex.slice(1),16);return (v>>16)|v&65280|(v&255)<<16});
@@ -219,17 +218,12 @@ function metrics(){
 }
 
 function status(){
- const w=work[active],on=meshWanted;
- const title=on?t('Point Cloud 보기|Show point cloud'):t('Mesh 보기|Show mesh');
- modeBtn.disabled=!w.mesh;
- modeBtn.innerHTML='<svg viewBox="0 0 16 16" fill="currentColor">'+(!on?'<path d="M2 12L6 2L14 6L12 14L2 12L14 6M6 2L12 14" stroke="currentColor" fill="none"/>':Array.from({length:9},(_,i)=>'<circle cx="'+(3+i%3*5)+'" cy="'+(3+5*Math.floor(i/3))+'" r="1.25"/>').join(''))+'</svg>';
- modeBtn.setAttribute('aria-label',title);modeBtn.title=title;
- modeBtn.setAttribute('aria-pressed',String(meshWanted));
+ const w=work[active];
  $('.hint span').textContent=t(w.id==='display'?'드래그로 시점 이동|Drag to move':'드래그로 회전|Drag to rotate');
  canvas.setAttribute('aria-label',t(w.heading)+t(' 3D. 방향키로 조작| 3D. Use arrow keys'))
 }
 // Scroll controls every point. No clock, threshold-triggered morph, or remembered source frame.
-const hiddenMesh=new Set();
+let shownId='';
 let aShape,bShape,amount=0,parallax=0,orbitAlpha=0;
 function updateCloud(left,right,t){
  const a=work[left],b=work[right];
@@ -237,16 +231,13 @@ function updateCloud(left,right,t){
  const main=t<.5?a:b;
  const nearest=t<.5?aShape:bShape;
  if(shape!==nearest){shape=nearest;wireDirty=true}
- const before=mix;
- meshWanted=!!shape.mesh&&!hiddenMesh.has(main.id);
+ meshWanted=!!shape.mesh;
  mix=meshWanted?ease(limit(1-min(t,1-t)/.25)):0;
  const weight=pred=>(pred(a)?1-t:0)+(pred(b)?t:0);
  parallax=weight(w=>w.id==='display');
  orbitAlpha=weight(w=>w.id==='nexa'||w.id==='views');
  for(let j=0;j<cloud.length;j++)cloud[j]=aShape.xyz[j]*(1-t)+bShape.xyz[j]*t;
- if((before>.45)!==(mix>.45)||modeBtn.dataset.current!==main.id){
-  modeBtn.dataset.current=main.id;status()
- }
+ if(shownId!==main.id){shownId=main.id;status()}
  paint()
 }
 function projection(x,y,z){
@@ -327,12 +318,6 @@ canvas.onpointermove=e=>{if(holding)rotate(holding[2]+(e.clientX-holding[0])*.01
 canvas.onlostpointercapture=()=>holding=null;
 canvas.onkeydown=e=>{if(!e.key.startsWith('Arrow'))return;e.preventDefault();rotate(turn+(e.key==='ArrowLeft'?-.22:e.key==='ArrowRight'?.22:0),pitch+(e.key==='ArrowUp'?-.14:e.key==='ArrowDown'?.14:0))};
 
-modeBtn.onclick=()=>{
- if(!shape.mesh)return;
- const id=work[active].id;
- if(hiddenMesh.has(id))hiddenMesh.delete(id);else hiddenMesh.add(id);
- syncScroll();status()
-};
 new ResizeObserver(requestPaint).observe(canvas);
 
 const related={nexa:['display','views'],robot:['rig','scene'],views:['nexa','mosaic'],scene:['agent','robot'],display:['ar','nexa'],agent:['ar','scene'],ar:['mesh','agent'],mesh:['shirt','ar'],shirt:['cloth','mesh'],cloth:['shirt','mesh'],rig:['robot','mosaic'],mosaic:['rig','light'],array:['structured','robot'],structured:['array','sfm'],light:['mosaic','rig'],sfm:['structured','nexa'],sisr:['light','mosaic']};
@@ -711,7 +696,8 @@ function fitEnd(fixed){
   stream.style.paddingBottom=Math.max(60,Math.ceil(innerHeight+stops[n-1]-topY-centers[n-1]-rows[visible[n-1]].offsetHeight*.5))+'px';
   return
  }
- const end=document.documentElement.scrollHeight-innerHeight;
+ // The page's own length, also when it is shorter than the screen.
+ const end=$('footer').getBoundingClientRect().bottom+scrollY-innerHeight;
  let over=stops[n-1]-end;
  if(over<=0)return;
  let a=n-1;
@@ -753,10 +739,9 @@ function layout(lock=null){
   const j=visible.indexOf(lock.i);
   const offset=topY+centers[j]-lock.y;
   const minY=Math.min(lock.oldY,document.querySelector('header').getBoundingClientRect().height);
-  const pad=Math.ceil(Math.max(0,minY-offset,j-offset));
-  if(pad){stream.style.paddingTop=pad+'px';centers=centers.map(y=>y+pad);lines=lines.map(y=>y+pad)}
-  goal=Math.round(offset+pad);
-  // Keep the chosen project at the same screen pixel. Gradually recover the usual reading line.
+  // Keep the chosen project at the same screen pixel where the shorter list allows it, never by adding space above the list.
+  goal=Math.round(Math.max(offset,minY,j));
+  // Gradually recover the usual reading line.
   const natural=lines.map(y=>topY+y-anchor);
   const shift=goal-natural[j];
   stops=natural.map((v,k)=>Math.round(v+shift*Math.max(0,1-Math.abs(k-j)/Math.max(3,Math.ceil(Math.abs(shift)/80)))));
@@ -793,24 +778,14 @@ function language(){
  syncScroll();select(active,true);status()
 }
 
-$('.lang').onclick=()=>{en=!en;language();motionControl()};
+$('.lang').onclick=()=>{en=!en;language()};
 let resizeFrame;
 function reflow(){cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{expand(false);layout()})}
 window.addEventListener('resize',reflow);
-function motionControl(){
- const button=$('#motion');
- const title=reduce.matches?t('모션 켜기|Enable motion'):t('모션 끄기|Disable motion');
- button.title=title;button.setAttribute('aria-label',title);button.setAttribute('aria-pressed',String(!reduce.matches));
- button.innerHTML='<svg width="17" height="17" viewBox="0 0 20 20" fill="currentColor">'+(reduce.matches?'<path d="M5 3l12 7-12 7z"/>':'<rect x="5" y="4" width="3.2" height="12" rx="1.3"/><rect x="12" y="4" width="3.2" height="12" rx="1.3"/>')+'</svg>';
-}
-function setMotion(off){
- reduce.matches=off;motionControl();layout();
- syncScroll()
-}
-$('#motion').onclick=()=>{explicitMotion=true;setMotion(!reduce.matches)};
-systemMotion.onchange=()=>{if(!explicitMotion)setMotion(systemMotion.matches)};
+// Motion follows the system setting. ?motion=on shows it regardless (local review).
+systemMotion.onchange=()=>{if(!explicitMotion){reduce.matches=systemMotion.matches;layout();syncScroll()}};
 new ResizeObserver(()=>detail.style.setProperty('--detail-height',detail.offsetHeight+'px')).observe(detail);
-language();motionControl();document.fonts.ready.then(()=>requestAnimationFrame(()=>{
+language();document.fonts.ready.then(()=>requestAnimationFrame(()=>{
  layout();
 
 }));
