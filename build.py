@@ -10,6 +10,7 @@ Python standard library only. The data file is exported from the private career 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import shutil
@@ -418,6 +419,12 @@ def band(name: str, title: str, body: str, note: str = "") -> str:
             f'<h2 id="{name}-h">{title}</h2>{note}</div><div class="band-body">{body}</div></section>')
 
 
+def asset(path: str) -> str:
+    """The path with its content hash, so a cached page never runs another deploy's script or style sheet."""
+    digest = hashlib.sha256((ROOT / path).read_bytes()).hexdigest()[:10]
+    return f"{path}?v={digest}"
+
+
 def timeline_html(data: dict) -> str:
     """Render the reviewed project and publication timeline from the public export."""
     profile = data["profile"]
@@ -430,7 +437,7 @@ def timeline_html(data: dict) -> str:
         raise ValueError("Timeline ids must be unique and every item needs a field")
     payload = json.dumps(rows, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     return (fragment + f'<script id="timeline-data" type="application/json">{payload}</script>\n'
-            '<script src="assets/timeline.js"></script>')
+            f'<script src="{asset("assets/timeline.js")}"></script>')
 
 
 def page(data: dict, title: str, active: str, body: str, depth: int, description: str = "",
@@ -447,7 +454,7 @@ def page(data: dict, title: str, active: str, body: str, depth: int, description
     interactive = active == "about" and bool(data.get("timeline"))
     lang = "ko" if interactive else "en"
     font = "assets/fonts/pretendard.woff2" if interactive else FONT
-    css = "timeline" if interactive else "style"
+    css = asset("assets/timeline.css") if interactive else "assets/style.css"
     head = f"""<!doctype html>
 <html lang="{lang}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -462,7 +469,7 @@ def page(data: dict, title: str, active: str, body: str, depth: int, description
 <meta name="twitter:card" content="summary">
 <meta name="color-scheme" content="light">
 <link rel="preload" href="{up}{font}" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="{up}assets/{css}.css">
+<link rel="stylesheet" href="{up}{css}">
 {jsonld(data, active)}
 </head><body>
 """
