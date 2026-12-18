@@ -242,6 +242,16 @@ components:
 
 # Design System: Woojune Park CV site
 
+## Interactive homepage
+
+The bilingual homepage uses Pretendard and four aligned lanes for 3D vision, AI, graphics and
+simulation. Branch progress, point positions, mesh reveal and copy use the same scroll position.
+Filtering keeps the clicked project at the same screen height. Preserve that position on removal
+and restoration. Keep venue indicators dated with source links. Respect reduced motion and
+provide keyboard controls. On small screens the viewer sits above the list.
+
+The following system continues to govern the CV, portfolio, publications and print views.
+
 ## Overview
 
 **Creative North Star: "The Work Is the Poster"**
@@ -365,7 +375,7 @@ Solid, square, no border.
 - **Structure:** 6px ink rule, label (band label size, optional one-line grey note under it, max 15em), body.
 - **Behaviour:** the label moves to the left column from 64rem. Bands carry a scroll margin so the rule is visible on arrival from a link.
 
-### Project cards (home "Selected work" and /portfolio/)
+### Project cards (/portfolio/ and the static home fallback)
 The owner asked on 2026-11-24 for fewer words and for numbers and diagrams first, once the lead projects had pages of their own. A card replaced the row that set every result sentence large.
 - **Structure:** the meta line (codes, then organisation in grey), a headline-size title, the project's one measured number with one bold line saying what was measured, the picture, the summary in grey (max 34em), then one large link. On small screens they stack in that order. From 64rem the number takes columns 1 to 4, the text 5 to 9 and the picture 10 to 12; a card without a number puts its picture in columns 1 to 4.
 - **One source:** the number is the project's `stat`, else the `hero` of its page. The picture is the project's `image`, else the first figure of its page. A page that is renewed renews its card.

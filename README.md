@@ -28,9 +28,10 @@ publish-cv-site.yml: final-offer site export ──► data/cv.json + assets/pub
 - `updated` (shown on the pages and in the PDF file name) changes only when the exported content changes.
 - Joint first authors carry `#`, explained by the note "# these authors contributed equally to this work".
 - Layout and style live here: `build.py` (standard library only), `assets/`.
-- Design: a Swiss grid in black on white with one red (`DESIGN.md`). The home page leads with the name, the
-  current role and Selected work; each project is a card: its measured number, its picture, a short summary and one large link to its page. Product
-  context is in `PRODUCT.md`, the direction contract in `.impeccable/surfaces/`.
+- The homepage renders the public bilingual `timeline` array with `timeline.html`,
+  `assets/timeline.css` and `assets/timeline.js`. It uses self-hosted Pretendard (SIL OFL).
+  A missing timeline keeps the original homepage.
+- The other pages retain the Swiss grid and Archivo. See `DESIGN.md` and `PRODUCT.md`.
 - For machine readers the build also writes `cv.md` (the full CV as Markdown), `llms.txt`, `sitemap.xml`,
   `robots.txt`, a schema.org `Person` on every page and a `ProfilePage` on the home page. All of it is derived from
   `data/cv.json`; nothing is written by hand.

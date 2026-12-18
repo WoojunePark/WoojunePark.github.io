@@ -418,6 +418,21 @@ def band(name: str, title: str, body: str, note: str = "") -> str:
             f'<h2 id="{name}-h">{title}</h2>{note}</div><div class="band-body">{body}</div></section>')
 
 
+def timeline_html(data: dict) -> str:
+    """Render the reviewed project and publication timeline from the public export."""
+    profile = data["profile"]
+    fragment = (ROOT / "timeline.html").read_text(encoding="utf-8")
+    fragment = fragment.replace("@NAME@", escape(profile["name"])).replace("@PHOTO@", escape(profile["photo"]))
+    for link in profile["links"]:
+        fragment = fragment.replace(f'@{link["label"]}@', escape(link["url"]))
+    rows = data["timeline"]
+    if len({row["id"] for row in rows}) != len(rows) or any(not row["fields"] for row in rows):
+        raise ValueError("Timeline ids must be unique and every item needs a field")
+    payload = json.dumps(rows, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    return (fragment + f'<script id="timeline-data" type="application/json">{payload}</script>\n'
+            '<script src="assets/timeline.js"></script>')
+
+
 def page(data: dict, title: str, active: str, body: str, depth: int, description: str = "",
          path: str | None = None) -> str:
     p, site = data["profile"], data.get("site", {})
@@ -429,8 +444,12 @@ def page(data: dict, title: str, active: str, body: str, depth: int, description
     nav_html = "".join(f'<li><a href="{(up + h) or "./"}"{cur if k == active else ""}>{n}</a></li>' for n, h, k in nav)
     desc = escape(description or f'{p["name"]}: {p.get("headline", "")}')
     image = f'<meta property="og:image" content="{base}/{escape(p["photo"])}">' if p.get("photo") else ""
-    return f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
+    interactive = active == "about" and bool(data.get("timeline"))
+    lang = "ko" if interactive else "en"
+    font = "assets/fonts/pretendard.woff2" if interactive else FONT
+    css = "timeline" if interactive else "style"
+    head = f"""<!doctype html>
+<html lang="{lang}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{escape(title)}</title>
 <meta name="description" content="{desc}">
@@ -442,11 +461,18 @@ def page(data: dict, title: str, active: str, body: str, depth: int, description
 <meta property="og:title" content="{escape(title)}"><meta property="og:description" content="{desc}">{image}
 <meta name="twitter:card" content="summary">
 <meta name="color-scheme" content="light">
-<link rel="preload" href="{up}{FONT}" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="{up}assets/style.css">
+<link rel="preload" href="{up}{font}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{up}assets/{css}.css">
 {jsonld(data, active)}
 </head><body>
-<a class="skip" href="#main">Skip to content</a>
+"""
+    if interactive:
+        fallback = ('<noscript><style>body>header,body>main,.bar,body>footer{display:none}</style>'
+                    '<h1>' + escape(p["name"]) + '</h1><p><a href="cv/">CV</a> · '
+                    '<a href="portfolio/">Portfolio</a> · <a href="publications/">Publications</a> · '
+                    '<a href="files/cv.pdf">PDF</a></p></noscript>')
+        return head + fallback + timeline_html(data) + "</body></html>\n"
+    return head + f"""<a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap"><a class="brand" href="{up or "./"}">{escape(p["name"])}</a>
 <nav aria-label="Pages"><ul>{nav_html}</ul></nav>
 <a class="pdf" href="{up}files/cv.pdf">CV (PDF)</a></div></header>
