@@ -18,6 +18,8 @@ class TimelineTests(unittest.TestCase):
         home = enhanced.pop("index.html")
         self.assertEqual(plain, enhanced)
         self.assertIn("timeline.js", home)
+        self.assertRegex(home, r'src="assets/timeline\.js\?v=[0-9a-f]{10}"')
+        self.assertRegex(home, r'href="assets/timeline\.css\?v=[0-9a-f]{10}"')
         self.assertIn("application/ld+json", home)
         self.assertNotIn("</script><script>", home)
         self.assertIn(r"\u003c/script>", home)
