@@ -437,6 +437,8 @@ def timeline_html(data: dict) -> str:
         raise ValueError("Timeline ids must be unique and every item needs a field")
     payload = json.dumps(rows, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     return (fragment + f'<script id="timeline-data" type="application/json">{payload}</script>\n'
+            f'<script src="{asset("assets/three.min.js")}"></script>\n'
+            f'<script src="{asset("assets/studio.js")}"></script>\n'
             f'<script src="{asset("assets/timeline.js")}"></script>')
 
 
