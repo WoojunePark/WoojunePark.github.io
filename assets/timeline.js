@@ -230,7 +230,12 @@ function metrics(){
 }
 function status(){modelUI(work[active].id)}
 // The idle camera lives after shape sampling. Never bake a clock into the reversible morph.
-let peek=null,pausePose=false,resumePose,showcase=0,demonstrated=false;
+let peek=null,pausePose=false,resumePose,compareTimer=0,justEntered=false;
+const entryDelay=1000,compareInterval=3800,transitionDuration=820;
+const hint=document.createElement('span');
+hint.className='hold-hint';hint.setAttribute('aria-hidden','true');
+hint.innerHTML='<i></i><span data-i="꾹 눌러 비교|Hold to compare"></span>';
+$('.stage').append(hint);
 const orbit={time:0,last:0,frame:0,visible:false,manual:false};
 function scheduleOrbit(){
  const ready=shape&&!pausePose&&orbit.visible&&!document.hidden&&!guide.open&&!reduce.matches&&
@@ -265,7 +270,10 @@ function takeCamera(){
 new IntersectionObserver(([entry])=>{
  orbit.visible=entry.isIntersecting;scheduleOrbit();cueCompare()
 }).observe(canvas);
-document.addEventListener('visibilitychange',scheduleOrbit);
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)cancelGesture();
+ scheduleOrbit();cueCompare()
+});
 // An intermediate cloud has its own drag pose, independent of both endpoint cameras.
 let inspection=null;
 const between=()=>amount>0&&amount<1;
@@ -287,6 +295,11 @@ function updateCloud(left,right,t){
  shape=t<.5?aShape:bShape;
  if(shownId!==shape.id){
   shownId=shape.id;
+  if(inHead()){
+   justEntered=true;
+   correctedAt=-Infinity;
+   if(Studio.values.robot||Studio.states.robot)Studio.setStep('robot',0,between()?175:0);
+  }
   turn=pitch=orbit.time=orbit.last=0;
   orbit.manual=false;holding=null;
   status()
@@ -433,34 +446,40 @@ function updateReadout(){
  chip.querySelector('span').textContent=t(after?'오차 5px 미만|Error < 5px':'오차 20px 초과|Error > 20px');
 }
 function changeView(value,duration=320){
+ if(!value)correctedAt=-Infinity;
  Studio.setStep('robot',value,duration);updateReadout()
 }
 function stopCue(){
- if(!showcase)return;
- clearTimeout(showcase);showcase=0;
- changeView(1,180);freePose()
+ clearTimeout(compareTimer);compareTimer=0
 }
 function cueCompare(){
- if(!canCompare()||demonstrated||!orbit.visible||reduce.matches||document.hidden||holding||orbit.manual)return;
- demonstrated=true;freezePose();
- changeView(0,1);
- showcase=setTimeout(()=>{
-  if(!canCompare()){stopCue();return}
-  changeView(1,820);
-  showcase=setTimeout(()=>{showcase=0;freePose()},1380)
- },1280)
+ const ready=canCompare()&&orbit.visible&&!document.hidden&&!holding&&!peek;
+ hint.classList.toggle('visible',ready&&!hint.dataset.tried);
+ if(!ready||reduce.matches){stopCue();return}
+ if(compareTimer)return;
+ compareTimer=setTimeout(()=>{
+  compareTimer=0;
+  if(!canCompare()||!orbit.visible||document.hidden||holding||peek||reduce.matches)return;
+  justEntered=false;
+  freezePose();
+  changeView(1-Studio.states.robot,transitionDuration);
+  freePose(transitionDuration);
+  cueCompare()
+ },justEntered?entryDelay:compareInterval)
 }
 function leaveCompare(){
  correctedAt=-Infinity;
  stopCue();
- if(peek)finishPeek(false)
+ hint.classList.remove('visible');
+ if(peek)finishPeek(false);
+ if(pausePose)freePose()
 }
 function takeOver(){
- if(showcase){clearTimeout(showcase);showcase=0}
- demonstrated=true;freezePose()
+ stopCue();justEntered=false;freezePose()
 }
 function toggleCompare(){
- takeOver();changeView(1-Studio.states.robot);freePose(650)
+ if(!canCompare()||peek)return;
+ takeOver();changeView(1-Studio.states.robot);freePose(650);cueCompare()
 }
 function finishPeek(tap){
  if(!peek)return;
@@ -473,9 +492,9 @@ canvas.oncontextmenu=e=>{if(canCompare())e.preventDefault()};
 canvas.onpointerdown=e=>{
  if(!e.isPrimary||e.button!==0)return;
  if(canCompare()){
-  takeOver();
+  takeOver();hint.classList.remove("visible");
   peek={original:Studio.states.robot,preview:false,timer:setTimeout(()=>{
-   peek.preview=true;changeView(1-peek.original,220)
+   peek.preview=true;hint.dataset.tried="yes";changeView(1-peek.original,220)
   },240)}
  }
  canvas.setPointerCapture(e.pointerId);
@@ -508,10 +527,15 @@ canvas.onpointermove=e=>{
   Studio.move(((e.clientX-canvas.getBoundingClientRect().left)/W*2-1)*1.75)
  }
 };
-canvas.onpointerup=e=>{if(holding?.id===e.pointerId)finishPeek(!holding.dragging)};
-canvas.onpointercancel=()=>finishPeek(false);
-canvas.onlostpointercapture=()=>{finishPeek(false);holding=null};
-window.addEventListener('blur',()=>finishPeek(false));
+function endGesture(tap){
+ if(!holding)return;
+ finishPeek(tap&&!holding.dragging);
+ holding=null;cueCompare()
+}
+function cancelGesture(){endGesture(false)}
+canvas.onpointerup=e=>{if(holding?.id===e.pointerId)endGesture(true)};
+canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(holding?.id===e.pointerId)cancelGesture()};
+window.addEventListener('blur',cancelGesture);
 canvas.onkeydown=e=>{
  if(canCompare()&&(e.key==='Enter'||e.key===' ')){e.preventDefault();if(!e.repeat)toggleCompare();return}
  if(!e.key.startsWith('Arrow'))return;
@@ -1328,7 +1352,7 @@ function modelUI(id){
   }
  }
  const label=id==='display'?'좌우로 시점 이동|Move side to side':
-  id==='robot'?'탭하여 보정 전후 비교, 화살표 키로 회전|Tap to compare calibration. Arrow keys rotate, space switches views':'화살표 키로 회전|Use arrow keys to rotate';
+  id==='robot'?'탭으로 전환, 꾹 눌러 비교, 화살표 키로 회전|Tap to switch, hold to compare. Arrow keys rotate, space switches views':'화살표 키로 회전|Use arrow keys to rotate';
  studyBtn.hidden=!studies[id];
  studyBtn.textContent=t(id==='display'?'작동 원리 ↗|How it works ↗':id==='agent'?'실행 과정 ↗|Walkthrough ↗':'판단 과정 ↗|Decisions ↗');
  studyBtn.onclick=()=>openStudy(id);
@@ -1357,7 +1381,7 @@ function openStudy(id){
    modelUI(id);
   }
   detail.scrollTop=originalY;
-  studyBtn.focus({preventScroll:true});scheduleOrbit()
+  studyBtn.focus({preventScroll:true});scheduleOrbit();cueCompare()
  };
  guide.addEventListener('close',restore,{once:true});
  const [title,...steps]=studies[id];
@@ -1399,7 +1423,7 @@ function openStudy(id){
  };
  steps.forEach(([name],i)=>{const b=document.createElement('button');b.textContent=t(name);b.onclick=()=>set(i);bar.append(b)});
  guide.getAnimations().forEach(a=>a.cancel());
- set(0);guide.showModal();scheduleOrbit();paint();
+ set(0);guide.showModal();scheduleOrbit();cueCompare();paint();
  if(!reduce.matches)guide.animate([{opacity:0,transform:'translateY(13px) scale(.97)'},{opacity:1,transform:'none'}],
   {duration:255,easing:'cubic-bezier(.2,.75,.23,1)'})
 }
