@@ -1,7 +1,7 @@
 {
   "schema_version": "final-offer.site-public/v1",
   "updated": "2026-12-19",
-  "content_hash": "sha256:b167ce5e12498650b3126e8e92167b2cac3a2b3a33f6f7f841212f25c84b6cd1",
+  "content_hash": "sha256:715ac59925fdc56c4d613351cc7252851d0b5b5854691beeeda58c4d4251dfad",
   "site": {
     "url": "https://woojunepark.github.io",
     "cv_file_prefix": "CV_Woojune_Park",
@@ -1321,20 +1321,23 @@
       ],
       "ko": {
         "heading": "로봇 학습용 가상 환경",
-        "summary": "가상의 구매 기록으로 집 안 풍경과 로봇이 할 일을 그려 봤습니다",
-        "title": "이 집에서 로봇은 무슨 일을 할까?",
+        "summary": "구매 내역과 가상 인물의 생활 습관을 집 안에 반영했습니다",
+        "title": "집 안을 촬영하지 않고도 생활감을 담을 수 있을까?",
         "paragraphs": [
-          "가상의 구매 기록을 바탕으로 가족 구성원과 대화를 설정했습니다. 그 대화에서 가전 배치와 로봇이 할 일을 제안하는 LangGraph 시제품을 만들었습니다.",
-          "별도의 실험에서는 NVIDIA Isaac Sim에 3DGS 장면을 불러와 화면에 생기는 렌더링 오류를 기록했습니다."
+          "“블록 테마 거실”이라는 프롬프트만으로도 로봇이 훈련할 공간을 만들 수 있습니다. 여기에 누가 어떤 가전을 쓰며 사는지도 담고 싶었습니다. 실제 집을 촬영하면 사생활이 노출될 수 있어, 가전 구매 정보에서 출발했습니다.",
+          "익명화된 구매 정보에 있는 나이·지역·성별을 조건으로 NVIDIA Nemotron-Personas-Korea에서 가상 인물을 뽑도록 설계했습니다. 이 인물의 생활 습관과 구매한 가전 목록을 공간 생성 에이전트에 함께 전달했습니다.",
+          "화면은 가상의 예시입니다. 세탁기와 스타일러는 구매 내역에서, 운동 매트와 아령은 운동을 즐기는 가상 인물의 취미에서 왔습니다."
         ],
         "result": ""
       },
       "en": {
         "heading": "Simulation for robot learning",
-        "summary": "From shopping records to household tasks",
-        "title": "What would a robot do in this home?",
+        "summary": "From appliance purchases and a synthetic resident to a simulated home",
+        "title": "How can a simulated home reflect daily routines without filming inside it?",
         "paragraphs": [
-          "I built a LangGraph prototype that starts with fictional purchase records. It creates family members, simulates a conversation and proposes where appliances belong and what tasks a robot might perform over time. In a separate experiment, I loaded Gaussian Splat scenes into NVIDIA Isaac Sim and documented rendering artifacts."
+          "A prompt can generate a room for robot training. I wanted the room to reflect how someone might live in it, without collecting photos of their home. Appliance purchases provided a starting point.",
+          "I designed the pipeline to sample a persona from NVIDIA Nemotron-Personas-Korea by age, district and sex in an anonymized purchase record. I passed the synthetic resident’s routines and the list of purchased appliances to an agent that generates simulation-ready scenes.",
+          "In this fictional example, the purchase history supplies the washer and Styler. The workout mat and dumbbells come from the synthetic resident’s interest in fitness."
         ],
         "result": ""
       },

@@ -368,7 +368,7 @@ function paint(){
  const reveal=limit((abs(yaw)+abs(tiltAngle))*(1-hand-tv)*1.6);
  const scale=S*(.92+.132*hand-.16*blend),cy=(H-25)*(.499-.065*hand);
  // Orbit the appliance in place, leaving the magnified detail beside it.
- const cx=W*.5-.59*scale*(weight('views')+weight('nexa'));
+ const cx=W*.5+scale*(.81*weight('scene')-.59*(weight('views')+weight('nexa')));
  bits.fill(0);depth.fill(-10);
  const unit=limit(S/125,.645,1.19),size=unit*D,flow=blend*blend;
  for(let i=0,j=0,k=0,l=0;i<count;i++,j+=3,k+=4,l+=6){
@@ -482,7 +482,7 @@ function cueCompare(){
   justEntered=false;
   freezePose();
   // Leave time for multi-step demonstrations without changing the loop interval.
-  const duration=({shirt:1320,sisr:1250,scene:1780,views:2260,nexa:2260})[shownId]??transitionDuration;
+  const duration=({shirt:1320,sisr:1250,scene:2160,views:2260,nexa:2260})[shownId]??transitionDuration;
   changeView(1-(Studio.states[shownId]||0),duration);
   freePose(duration);
   cueCompare()

@@ -5,7 +5,7 @@ const {sin,cos,sqrt,abs,max,min,PI,hypot}=Math,T=2*PI;
 const labels={
  views:['위도·경도|Lat / long','균일 각도|Equal angles','외곽 메시|Outer mesh','조작부 집중|Panel focus'],
  nexa:['COLMAP','RGB · 희소|RGB · sparse','RGB + Depth','밀집 복원|Dense cloud'],
- scene:['구매 기록|Purchase','가상 예시|Example','로봇 작업|Robot task','가상 예시|Example'],
+ scene:['프롬프트|Prompt','임의의 집|Generic home','구매 + 페르소나|Purchases + persona','가상 예시|Example'],
  display:['고정 시점|Fixed','정면|Front','시점 추적|Tracked','좌우로 이동|Move sideways'],
  agent:['3ds Max','원본|Source','자동 경량화|Automated','PBR + Mesh'],
  ar:['실제 공간|Room','배치 전|Before placement','모바일 AR|Mobile AR','TV 배치|Virtual TV'],
@@ -49,9 +49,9 @@ function pen(ctx,project,scale,alpha,translate){
   const s=translate(str);
   ctx.strokeStyle='#ffffffef';ctx.lineWidth=3;ctx.strokeText(s,x,y);ctx.fillStyle=color;ctx.fillText(s,x,y)
  }
- function inset(){
+ function inset(offset=.59){
   const [x,y]=project(0,0,0);
-  return pen(ctx,(u,v)=>[x+(u+.59)*scale,y-v*scale],scale,alpha,translate)
+  return pen(ctx,(u,v)=>[x+(u+offset)*scale,y-v*scale],scale,alpha,translate)
  }
  function link(p,[u,v],color){
   const [x,y]=project(0,0,0);
@@ -386,99 +386,146 @@ function capture({dot,draw,rand},focus){
  })
 }
 
-function household({block,oval,tube,dot,rand,edge,draw,section,motion}){
- // An illustrative household request. The two receipt lines correspond to
- // the two appliances in the room, with one garment following the task.
- const vector=p=>rot(p,-.35,.286).map(v=>v*.808);
- const room=p=>shifted(vector(p),[.615,-.035,0]);
+function household({block,oval,tube,dot,edge,draw,section,motion}){
+ // Both examples generate a room. The second keeps purchases separate from
+ // interests sampled for a fictional resident. Neither room depicts a home scan.
+ const room=p=>shifted(rot(p,-.38,.35),[0,.015,0],.795);
  const surface=(p,c,l)=>dot(room(p),c,l);
- const wall=(p,c,l)=>dot(room(p),c,l,room(p),.44);
+ const box=(p,d,n,c=0)=>block(p,d,n,c,surface);
+ const rod=(a,b,r,n,c=1)=>tube(a,b,r,r,n,c,surface);
+ const border=(a,b,n=144,c=4)=>edge(room(a),room(b),n,c);
+ const floor=-.79;
  for(const sign of [-1,1]){
-  edge(room([-1,-.76,sign]),room([1,-.76,sign]),235,4);
-  edge(room([sign,-.76,-1]),room([sign,-.76,1]),235,4)
+  border([-1.22,floor,sign],[1.22,floor,sign]);
+  border([1.22*sign,floor,-1],[1.22*sign,floor,1])
  }
- for(const [x,z] of [[-1,-1],[-1,1],[1,-1]])edge(room([x,-.76,z]),room([x,.85,z]),126,4);
- block([0,-.79,0],[2,.06,2],1750,5,wall);
- block([0,.045,-1],[2,1.61,.03],1420,5,wall);
- block([-1,.045,0],[.03,1.61,2],1180,5,wall);
- // Open Styler with hanging rail, recessed interior, vent and swing door.
- const sx=-.534,wx=.506;
- for(const s of [-1,1]){
-  block([sx+s*.354,.038,-.575],[.045,1.596,.706],928,0,surface);
-  block([sx,.038+s*.772,-.575],[.711,.055,.706],497,0,surface)
- }
- block([sx,.015,-.9],[.657,1.446,.029],888,5,surface);
- block([sx,-.617,-.555],[.677,.232,.609],862,4,surface);
- for(let i=0;i<4;i++)edge(room([sx-.231,-.569-i*.031,-.241]),room([sx+.231,-.569-i*.031,-.241]),81,1);
- const door=(p,c,l)=>surface(shifted(rot(p,-.24),[sx-.361,.042,-.221]),c,l);
- block([0,0,.345],[.038,1.557,.694],1090,4,door);
- tube([sx-.323,.677,-.381],[sx+.323,.677,-.381],.019,.019,209,1,surface);
- // Front-loading washer. The final position is inside the porthole.
- block([wx,-.207,-.551],[.844,1.103,.763],3370,0,surface);
- block([wx+.104,.198,-.157],[.417,.129,.028],382,1,surface);
- tube([wx-.234,.202,-.17],[wx-.234,.202,-.105],.078,.078,217,1,surface);
- tube([wx,-.301,-.18],[wx,-.301,-.097],.333,.333,1150,1,surface);
- oval([wx,-.301,-.116],[.288,.288,.032],1030,4,surface);
- const hanger=[sx,.462,-.38],drum=[wx,-.301,-.073];
- const outline=[[-.099,0],[-.285,-.086],[-.363,-.274],[-.225,-.336],[-.184,-.241],
-  [-.184,-.723],[.184,-.723],[.184,-.241],[.225,-.336],[.363,-.274],[.285,-.086],[.099,0],[0,-.084],[-.099,0]];
- const target=(u,v)=>[wx+.314*u,-.301+(v+.35)*.427,-.074];
- const shirt=(u,v)=>[sx+.904*u,.462+v,-.374+.026*cos(39*u)*v];
- // Keep the shirt identifiable as it comes out toward the viewer, then folds.
- const travel=q=>smooth((q-.08)/.74);
- const offset=q=>[0,.27*sin(PI*q),.986*sin(PI*q)];
- const running=q=>smooth((q-.82)/.18);
- const centre=new THREE.Vector3(...room(drum)),axis=new THREE.Vector3(...vector([0,0,1])).normalize();
- const spin=new THREE.Quaternion(),point=new THREE.Vector3();
+ for(const x of [-1.22,1.22])border([x,floor,-1],[x,.99,-1]);
+ border([-1.22,floor,1],[-1.22,.99,1]);
+ border([-1.22,.99,-1],[1.22,.99,-1]);
+ border([-1.22,.99,-1],[-1.22,.99,1]);
+ box([0,floor-.024,0],[2.44,.048,2],2100,5);
+ box([0,.1,-1],[2.44,1.78,.016],1500,5);
+ box([-1.22,.1,0],[.016,1.78,2],1090,5);
+ // Block-themed prompt example. Keep a common floor, walls and window.
+ for(const y of [.12,.46,.8])border([-1.21,y,-.05],[-1.21,y,.81],100);
+ for(const z of [-.05,.38,.81])border([-1.21,.12,z],[-1.21,.8,z],80);
  section(1);
- for(let i=0;i<2640;i++){
-  const v=-.723*rand(),u=(rand()-.5)*.735;
-  let inside=false;
-  for(let j=1;j<outline.length;j++){
-   const [x,y]=outline[j-1],[a,b]=outline[j];
-   if((y>v)!==(b>v)&&u<(a-x)*(v-y)/(b-y)+x)inside=!inside
-  }
-  if(inside)dot(room(shirt(u,v)),2,.32*cos(39*u),room(target(u,v)),1,.96)
+ box([-.213,-.6,-.495],[1.796,.32,.789],1650,4);
+ box([-.213,-.124,-.822],[1.8,.72,.205],1930,3);
+ for(const x of [-.708,-.21,.288]){
+  box([x,-.32,-.408],[.482,.245,.589],835,3);
+  box([x,-.031,-.677],[.46,.48,.21],680,3)
  }
- motion((q,slide,xyz,parts,opacity,src,dst)=>{
-  const t=travel(q),move=vector(offset(t));
-  spin.setFromAxisAngle(axis,-T*.93*running(q));
-  for(let i=0;i<parts.length;i++)if(parts[i]===1){
-   const j=3*i;
-   for(let k=0;k<3;k++)xyz[j+k]=mix(src[j+k],dst[j+k],t)+move[k];
-   if(q>.82)point.fromArray(xyz,j).sub(centre).applyQuaternion(spin).add(centre).toArray(xyz,j)
+ for(const x of [-1.044,.633])box([x,-.265,-.463],[.19,.518,.766],830,2);
+ // Pixelated landscape above the sofa and a stepped potted plant.
+ box([-.215,.61,-.962],[1.24,.565,.065],845,4);
+ for(let i=0;i<8;i++){
+  const h=[.09,.16,.31,.235,.16,.235,.39,.31][i];
+  box([-.74+i*.15,.347+h/2,-.92],[.15,h,.034],117,2)
+ }
+ box([.09,.728,-.912],[.13,.13,.027],162,1);
+ box([.938,-.553,-.631],[.338,.466,.366],703,4);
+ box([.943,-.114,-.63],[.085,.485,.082],220,1);
+ for(const [x,y,z] of [[.94,.18,-.636],[.78,.067,-.671],[1.064,.057,-.517],[.94,.376,-.626]])
+  box([x,y,z],[.227,.212,.236],358,3);
+ box([-.19,-.744,.498],[1.837,.03,.914],1140,3);
+ for(const x of [-.652,.23])for(const z of [.265,.703])box([x,-.566,z],[.099,.336,.1],163,1);
+ box([-.209,-.362,.487],[1.124,.105,.648],1210,0);
+ box([-.421,-.273,.477],[.356,.069,.242],302,1);
+ box([.023,-.209,.487],[.137,.187,.146],232,2);
+
+ // Purchases determine the appliances, independent of the sampled hobby.
+ section(2);
+ const sx=-.738,wx=.134;
+ for(const side of [-1,1]){
+  box([sx+side*.357,.057,-.59],[.054,1.691,.748],877);
+  box([sx,.057+side*.817,-.59],[.748,.052,.75],496)
+ }
+ box([sx,.065,-.95],[.692,1.513,.032],643,5);
+ box([sx,-.65,-.565],[.687,.265,.67],740,4);
+ for(let i=0;i<3;i++)border([sx-.246,-.574-i*.045,-.225],[sx+.246,-.574-i*.045,-.225],68,1);
+ block([0,0,.34],[.04,1.655,.707],970,0,(p,c,l)=>surface(shifted(rot(p,-.19),[sx-.361,.05,-.224]),c,l));
+ rod([sx-.33,.76,-.39],[sx+.33,.76,-.39],.016,169);
+ // Athletic shirt on its hanger.
+ box([sx,.038,-.389],[.396,.824,.084],1217,3);
+ for(const side of [-1,1])box([sx+side*.243,.335,-.389],[.133,.237,.084],276,3);
+ box([wx,-.249,-.558],[.878,1.081,.771],3027);
+ box([wx+.174,.156,-.145],[.384,.114,.037],357,1);
+ rod([wx-.224,.155,-.166],[wx-.224,.155,-.088],.077,190);
+ rod([wx,-.345,-.18],[wx,-.345,-.066],.338,1130);
+ oval([wx,-.345,-.106],[.282,.282,.051],1046,4,surface);
+ for(const y of [.48,.814])box([.372,y,-.808],[1.438,.046,.321],530,4);
+ for(let i=0;i<3;i++)box([.105,.548+i*.082,-.797],[.478,.075,.258],212,i===1?3:0);
+ for(const x of [.762,.992])rod([x,.507,-.769],[x,.718,-.769],.077,140,0);
+
+ // These props are an example of how a preference can affect the scene.
+ section(3);
+ box([.078,-.758,.571],[1.733,.045,.667],1710,3);
+ rod([.913,-.658,.571],[.913,-.658,.91],.098,309,2);
+ rod([.913,-.658,.567],[.913,-.658,.236],.098,309,2);
+ for(const x of [-.47,.05]){
+  const p=(a,b)=>[x+a*.84-b*.54,-.632,.57+a*.54+b*.84];
+  rod(p(-.21,0),p(.21,0),.031,199);
+  for(const side of [-1,1])rod(p(side*.122,0),p(side*.218,0),.112,431)
+ }
+ // A second mat and a water bottle beside the washer.
+ rod([.937,floor,-.659],[.937,.18,-.659],.164,928,3);
+ rod([.907,floor,-.175],[.907,-.397,-.175],.094,441,4);
+ rod([.907,-.397,-.175],[.907,-.337,-.175],.061,118,2);
+ function phases(q){
+  return [1,1-smooth(q/.36),smooth((q-.27)/.41),smooth((q-.64)/.34)]
+ }
+ motion((q,slide,xyz,parts,opacity,src)=>{
+  const amount=phases(q);
+  for(let i=0;i<parts.length;i++)if(parts[i]){
+   const f=amount[parts[i]];
+   opacity[i]=f;xyz[i*3+1]=src[i*3+1]+(1-f)*.244
   }
  });
- draw(({line,label,fill},q)=>{
-  const receipt=rect(-1.241,.08,0,1.19,1.482);
-  fill(receipt,'#f7faff',.99);line(receipt,grey,.68);
-  label([-1.241,.605,0],'LG전자 구매 내역|LG Electronics',navy,1,10.4);
-  line([[-1.709,.455,0],[-.775,.455,0]],grey,.7,.8,true);
-  for(const [i,item] of ['세탁기|Washer','스타일러|Styler'].entries()){
-   label([-1.368,.262-i*.25,0],item,navy,1,10.5);label([-.832,.262-i*.25,0],'×1',blue,1,10)
+ draw((pen,q)=>{
+  const {line}=pen, {label,line:rule}=pen.inset(-.81);
+  const [,plain,appliances,fitness]=phases(q);
+  const x=-1.245;
+  const txt=(y,text,c,a,size=11.6)=>label([x,y],text,c,a,size);
+  const prompt=1-smooth(q/.144),input=smooth((q-.145)/.15),sample=smooth((q-.29)/.31);
+  txt(.49,'프롬프트|Prompt',blue,prompt,11);
+  txt(.191,'“블록 테마 거실”|“Block-style lounge”',navy,prompt,12);
+  txt(-.46,'공간 생성 에이전트|Scene agent',navy,.85*prompt,10.7);
+  txt(.822,'구매 정보 · 예시|Purchase example',blue,input,10.9);
+  txt(.554,'세탁기 · 스타일러|Washer · Styler',navy,input);
+  txt(.294,'서초구 · 40대 여성|Seocho · Woman, 40s',navy,input,10.7);
+  const arrow=(y,h,o)=>{
+   rule([[x,y],[x,y-h]],grey,o,1.2);
+   rule([[x-.06,y-h+.065],[x,y-h],[x+.06,y-h+.065]],grey,o,1.2)
+  };
+  arrow(.025,.271,prompt);
+  arrow(.134,.197,input);
+  txt(-.228,'Nemotron',navy,.82*sample,10.6);
+  arrow(-.364,.178,sample);
+  txt(-.709,'가상 페르소나|Synthetic persona',blue,sample,10.85);
+  txt(-.964,'운동이 취미|Fitness enthusiast',navy,sample,11.75);
+  const outline=(x,y,z,w,h,alpha,c=navy)=>line(rect(x,y,z,w,h).map(room),c,alpha,.88);
+  if(plain){
+   for(const x of [-.708,-.21,.288]){
+    outline(x,-.024,-.57,.457,.48,.73*plain,blue);
+    line([[x-.233,-.19,-.57],[x-.233,-.19,-.12],[x+.233,-.19,-.12],[x+.233,-.19,-.57]].map(room),blue,.78*plain,.91)
+   }
+   for(const x of [-1.044,.633])outline(x,-.265,-.078,.19,.518,.85*plain);
+   outline(-.215,.61,-.922,1.24,.565,.75*plain);
+   line([[-.771,-.302,.163],[.353,-.302,.163],[.353,-.302,.811],[-.771,-.302,.811],[-.771,-.302,.163]].map(room),navy,.89*plain,1.14)
   }
-  for(let i=0;i<35;i++)if(i%4!==1)line([[-1.653+i*.024,-.227,0],[-1.653+i*.024,-.434,0]],navy,.68,i%3?1:2);
-  label([.135,1.108,0],'“스타일러에 있는 옷을 세탁기에 넣고 돌려줘”|“Wash the clothes from the Styler.”',navy,1,11.4);
-  line([[sx-.06,.638,-.38],[sx-.046,.688,-.38],[sx+.034,.696,-.38],[sx+.048,.637,-.38],hanger].map(room),navy,.84,1.05);
-  line([hanger,[sx-.279,.325,-.38],[sx+.279,.325,-.38],hanger].map(room),navy,.7,1.1);
-  const t=travel(q),shift=offset(t);
-  const garment=outline.map(([u,v])=>{
-   const p=room(shifted(lerp(shirt(u,v),target(u,v),t),shift));
-   return point.fromArray(p).sub(centre).applyQuaternion(spin).add(centre).toArray()
-  });
-  fill(garment,blue,.14);line(garment,blue,.97,1.32);
-  const circle=(r,start=0,length=1)=>path(46,u=>{
-   const a=T*(start+length*u);
-   return room([drum[0]+r*cos(a),drum[1]+r*sin(a),drum[2]+.01])
-  });
-  line(circle(.328),navy,.83,1.26);
-  const wash=running(q);
-  for(let i=0;i<2;i++)line(circle(.265,i*.5-.93*wash,.35),blue,wash,1.98);
-  fill(ellipse(wx+.244,.201,-.124,.033).map(room),green,wash);
-  const route=u=>room([sx+(wx-sx)*u,-.742,.037+.4*sin(PI*u)]);
-  line(path(48,u=>route(u*t)),blue,.84,1.31,true);
-  line([room([wx-.164,-.742,.112]),route(1),room([wx-.062,-.742,.228])],blue,t,1.64);
-  label([.535,-1.184,0],q<.15?'스타일러에서 옷 꺼내기|Take clothes out of the Styler':q<.85?'세탁기에 넣기|Load the washer':'세탁 시작|Start the wash',blue)
+  outline(sx,.057,-.207,.75,1.682,.76*appliances);
+  outline(wx,-.249,-.169,.873,1.074,.73*appliances);
+  const circle=(r,x,y,z)=>ellipse(x,y,z,r).map(room);
+  line(circle(.333,wx,-.345,-.059),navy,appliances,.99);
+  line(circle(.263,wx,-.345,-.054),blue,appliances,.94);
+  line([[sx,.75,-.39],[sx,.63,-.39],[sx-.291,.43,-.39],[sx+.291,.43,-.39],[sx,.63,-.39]].map(room),navy,appliances,1.1);
+  line([[sx-.067,.469,-.314],[sx-.299,.416,-.314],[sx-.327,.218,-.314],[sx-.198,.218,-.314],
+   [sx-.198,-.364,-.314],[sx+.198,-.364,-.314],[sx+.198,.218,-.314],[sx+.327,.218,-.314],
+   [sx+.299,.416,-.314],[sx+.067,.469,-.314],[sx,.407,-.314],[sx-.067,.469,-.314]].map(room),blue,appliances,1.04);
+  line([[-.785,-.727,.239],[.86,-.727,.239],[.86,-.727,.907],[-.785,-.727,.907],[-.785,-.727,.239]].map(room),blue,fitness,1.16);
+  line(circle(.096,.913,-.658,.918),blue,fitness,1.12);
+  line(path(32,u=>room([.937+.164*cos(T*u),.18,-.659+.164*sin(T*u)])),blue,fitness,1.08)
  })
 }
 function parallax({block,oval,tube,dot,section,draw,motion}){
