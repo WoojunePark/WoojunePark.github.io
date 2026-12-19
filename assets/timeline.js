@@ -248,7 +248,7 @@ function advanceOrbit(now){
   orbit.last=now;
   orbit.time+=Math.min(dt,80);
   const phase=TAU*orbit.time/9200;
-  const ramp=ease(limit(orbit.time/720));
+  const ramp=ease(limit(orbit.time/(mobile.matches?320:720)));
   turn=.203*sin(phase)*ramp;
   pitch=.043*sin(2*phase)*ramp;
   paint()
@@ -398,7 +398,8 @@ canvas.onpointermove=e=>{
  if(holding){
   const dx=e.clientX-holding.x,dy=e.clientY-holding.y;
   if(!holding.dragging){
-   if(dx*dx+dy*dy<9||e.pointerType==='touch'&&abs(dy)>abs(dx))return;
+   // Ignore small sideways drift while a finger starts a vertical scroll.
+   if(e.pointerType==='touch'?abs(dx)<10||abs(dy)>abs(dx):dx*dx+dy*dy<9)return;
    if(between()){
     startInspection();
     Object.assign(holding,{dragging:true,pose:inspection,turn:inspection.yaw,pitch:inspection.tilt})
@@ -935,8 +936,11 @@ function trace(y){
 // Read the same distance along each segment for the SVG and the point renderer.
 // Text and geometry share one reversible scroll fraction.
 let stops=[],progress=0,segment=0;
-// Keep a full model within a quarter of either project without moving the page.
-const settle=t=>ease(limit((t-.25)/.5));
+// A finger can overshoot a quarter by a few pixels. Use the outer thirds
+// on mobile and keep the middle reversible, without snapping the page.
+function settle(t){
+ return ease(limit(mobile.matches?3*t-1:2*t-.5))
+}
 // Smooth large wheel steps in the illustration only. Native scrolling still
 // controls the list, and any new input can interrupt a project jump.
 const headerGlass=$('.bar');
@@ -1038,7 +1042,9 @@ function layout(lock=null){
  lines=centers.map((y,j)=>mobile.matches?y-half[j]:y);
  anchor=mobile.matches?nav+dock()+4:min(topY+centers[0],max(nav+centers[0]+30,innerHeight*.37));
  document.documentElement.style.setProperty('--focus',anchor+'px');
- stops=lines.map((y,j)=>j?Math.round(topY+y-anchor):0);
+ // The mobile intro scrolls away before the first project reaches the bar.
+ // Do not count its height as travel towards the second model.
+ stops=lines.map((y,j)=>j===0&&!mobile.matches?0:max(0,Math.round(topY+y-anchor)));
  let goal;
  if(lock){
   const j=visible.indexOf(lock.i);
@@ -1055,7 +1061,7 @@ function layout(lock=null){
   stops[j]=goal;
   for(let k=j-1;k>=0;k--)stops[k]=Math.max(k,Math.min(stops[k],stops[k+1]-1));
   for(let k=j+1;k<stops.length;k++)stops[k]=Math.max(stops[k-1]+1,stops[k]);
-  if(j>0)stops[0]=0
+  if(j>0&&!mobile.matches)stops[0]=0
  }
  if(lock?.restore&&lock.restore.stops.length===visible.length){
   stops=lock.restore.stops.slice();goal=lock.restore.top
@@ -1120,7 +1126,7 @@ function choose(i,show,instant=false){
 }
 function language(){
  categoryAnchor=null;
- const i=segment,p=progress;
+ const i=segment,p=progress,inIntro=!stops.length||scrollY<stops[0];
  document.documentElement.lang=en?'en':'ko';
  all('[data-i]').forEach(el=>el.textContent=t(el.dataset.i));
  scope.setAttribute('aria-label',t('목록 필터|Timeline filters'));
@@ -1128,7 +1134,7 @@ function language(){
  filters.forEach((button,k)=>{const label=t(labels[k]);button.setAttribute('aria-label',label);button.title=label});
  rows.forEach((r,i)=>r.firstChild.setAttribute('aria-label',[work[i].date,t(work[i].heading),...(work[i].paper?[t(work[i].rank),t(work[i].venue),...(indicators[work[i].id]?.caption?[t(indicators[work[i].id].caption)]:[])]:[]),...work[i].fields.map(k=>t(labels[k])),...work[i].tags].join(', ')));
  expand(false);layout();
- if(stops[i]!=null)window.scrollTo({top:stops[i]+p*((stops[i+1]??stops[i])-stops[i]),behavior:'instant'});
+ if(!inIntro&&stops[i]!=null)window.scrollTo({top:stops[i]+p*((stops[i+1]??stops[i])-stops[i]),behavior:'instant'});
  syncScroll();select(active,true);status()
 }
 
@@ -1136,11 +1142,11 @@ $('.lang').onclick=()=>{en=!en;language();setLink(scrollY>0?work[active].id:'')}
 let resizeFrame;
 function reflow(){
  categoryAnchor=null;
- const id=work[active]?.id,portion=segment,fraction=progress;
+ const id=work[active]?.id,portion=segment,fraction=progress,inIntro=scrollY<stops[0];
  cancelAnimationFrame(resizeFrame);
  resizeFrame=requestAnimationFrame(()=>{
   expand(false);layout();
-  if(id&&stops[portion]!=null){
+  if(id&&!inIntro&&stops[portion]!=null){
    window.scrollTo({top:stops[portion]+fraction*((stops[portion+1]??stops[portion])-stops[portion]),behavior:'instant'});
    syncScroll()
   }
