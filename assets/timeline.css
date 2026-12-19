@@ -748,3 +748,14 @@ html:has(.study-dialog[open]){overflow:hidden}
 @keyframes pressCue{from{opacity:.58;transform:scale(.92)}to{opacity:0;transform:scale(1.8)}}
 [data-motion=off] .stage .hold-hint{transition:none}
 @media(max-width:900px){.stage .hold-hint{font-size:11.5px;bottom:max(42px,20%)}}
+
+/* Reserve the illustration for the object and its callouts. */
+.stage .hold-hint:not([data-scene="robot"]){
+ left:auto;right:var(--control-inset);bottom:auto;top:1px;
+ transform:translateY(3px);font-size:11px;
+}
+.stage .hold-hint[data-scene="display"]{top:auto;bottom:42px}
+.stage .hold-hint.visible:not([data-scene="robot"]){transform:none}
+.stage .hold-hint:not([data-scene="robot"]) i{height:11px;width:11px}
+.stage:has(.hold-hint:not([data-scene="robot"])) .compare-state[aria-pressed=false] i{border-color:#7c899d}
+@media(max-width:360px){.stage .compare-state{gap:4px;font-size:11px}}

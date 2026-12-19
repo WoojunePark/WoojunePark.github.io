@@ -284,7 +284,9 @@ function make(id){
  const g=grp(null);
  let obj;
  if(id==='agent'||id==='mesh')return null;
- if(id==='robot')obj=robot(g);
+ if(id==='washer')obj=washer(g);
+ else if(id==='cleaner')obj=vacuum(g);
+ else if(id==='robot')obj=robot(g);
  else if(id==='display')obj=display(g);
  else if(cameraWork.includes(id))obj=research(g,id);
  else if(['views','nexa','agent','mesh'].includes(id))obj=appliance(g,id);
@@ -379,15 +381,6 @@ function sample(id,N){
 }
 let slide=-.41,animation;
 const states={robot:0},values={robot:0};
-const meta={
- robot:['','보정 전|Before','보정 후|After'],
- display:['','장치|Setup','화면|Screen'],
- agent:['','입력|Input','결과|Output'],
- mesh:['','고밀도|Dense','저밀도|Sparse'],
- views:['','배치|Layout','근접|Close-up'],
- ar:['','TV 배치|With TV','공간|Room'],
- scene:['','공간|Room','TV 배치|With TV']
-};
 function setStep(id,n,duration=520){
  states[id]=n;
  cancelAnimationFrame(animation);
@@ -396,10 +389,10 @@ function setStep(id,n,duration=520){
  const tick=now=>{
   const a=reduce.matches||!duration?1:Math.max(0,Math.min((now-start)/duration,1));
   values[id]=from+(n-from)*a*a*(3-2*a);
-  if(a===1&&id==='robot'&&n===1&&from<1&&!reduce.matches)highlightCorrection();
+  if(a===1&&id===shownId&&n===1&&from<1&&!reduce.matches)highlightCorrection();
   requestPaint();if(a<1)animation=requestAnimationFrame(tick)
  };tick(start)
 }
 function move(x){slide=Math.max(-1,Math.min(1,x));requestPaint()}
-return {sample,states,values,meta,names:{},move,setStep,get slide(){return slide}}
+return {sample,states,values,move,setStep,get slide(){return slide}}
 })();
