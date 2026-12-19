@@ -1,6 +1,6 @@
 @font-face{font-family:Pretendard;src:url(fonts/pretendard.woff2) format('woff2');font-weight:100 900}
 *{box-sizing:border-box}
-:root{--ink:#17181c;--sub:#626670;--line:#e8e9ec;--blue:#1266dc;--gap:clamp(35px,5vw,76px);--rail:112px;--nav:72px}
+:root{--ink:#17181c;--sub:#626670;--line:#e8e9ec;--blue:#1266dc;--project-title-weight:670;--gap:clamp(35px,5vw,76px);--rail:112px;--nav:72px}
 body{margin:0 auto;padding:0 5%;max-width:1310px;font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);letter-spacing:-.015em;background:white;word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
 button,a{font:inherit;letter-spacing:inherit;background:none;border:none;padding:0;color:inherit;cursor:pointer;text-decoration:none;touch-action:manipulation}
 button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #2076e3;outline-offset:3px}
@@ -238,13 +238,12 @@ nav{font-weight:560}
 .filters:has(button[aria-pressed=true]) button[aria-pressed=false] .dot{opacity:.38}
 .abbr{display:none}
 main{grid-template-columns:minmax(0,1.04fr) minmax(0,1fr)}
-.commit strong{font-size:clamp(20px,1.65vw,25px);letter-spacing:-.025em;font-weight:680;line-height:1.21;word-break:normal}
+.commit strong{font-size:clamp(20px,1.65vw,25px);letter-spacing:-.025em;font-weight:var(--project-title-weight);line-height:1.21;word-break:normal}
 .commit small{font-size:16px;letter-spacing:-.015em;line-height:1.4}
 .commit time{font-size:14px;font-weight:525}
-h3{font-weight:680;letter-spacing:-.026em}
+h3{font-weight:var(--project-title-weight);letter-spacing:-.026em}
 .words p{line-height:1.64;letter-spacing:-.01em;color:#383d48}
 .tools,.topics span,.connected button{font-size:14px}
-.story.paper h3{font-weight:655}
 #read{letter-spacing:-.02em}
 .switches{display:flex;align-items:center;gap:6px;pointer-events:auto}
 .switches button{display:grid;place-items:center;border-radius:50%;width:36px;height:36px;background:#ffffffcd;color:#434b58;padding:0}
@@ -379,7 +378,7 @@ h3{font-weight:680;letter-spacing:-.026em}
 .story .connected{gap:4px 13px}
 .story .stack{gap:6px}
 #read .read-title{position:relative;flex:1;min-width:0;height:46px;overflow:hidden}
-#read .read-title>b{position:absolute;inset:0;margin-block:auto;height:fit-content;font-weight:640;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+#read .read-title>b{position:absolute;inset:0;margin-block:auto;height:fit-content;font-weight:var(--project-title-weight);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 @media(min-width:901px) and (max-width:1120px){
  :root{--rail:197px}
  .filters button{font-size:11px}
@@ -560,7 +559,7 @@ header{padding-bottom:13px;border:0}
 .highlights>div{display:grid;grid-template-columns:repeat(3,1fr)}
 .highlights button{position:relative;display:flex;align-items:start;flex-direction:column;gap:4px;padding:1px 28px;min-width:0;border-left:1px solid var(--line);text-align:left;word-break:keep-all}
 .highlights button:first-child{padding-left:0;border:none}
-.highlights b{font-size:15px;font-weight:645;line-height:1.32}
+.highlights b{font-size:15px;font-weight:var(--project-title-weight);line-height:1.32}
 .highlights span{font-size:14px;color:var(--sub);line-height:1.35}
 .highlights i{position:absolute;top:0;right:22px;color:#526881;font-style:normal}
 .highlights button:hover b,.highlights button:hover i{color:#1266dc}

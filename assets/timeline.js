@@ -943,11 +943,17 @@ function showTitle(i){
  const next=document.createElement('b');next.textContent=t(work[i].heading);
  if(first||reduce.matches||!old||!next.animate){slot.replaceChildren(next);return}
  for(const stale of Array.from(slot.children))if(stale!==old)stale.remove();
+ old.getAnimations().forEach(anim=>anim.cancel());
+ old.setAttribute('aria-hidden','true');
  slot.append(next);
- const timing={duration:300,easing:'cubic-bezier(.2,.7,.2,1)',fill:'both'};
- old.animate([{transform:'translateY(0)',opacity:1},{transform:'translateY('+(-dir*55)+'%)',opacity:0}],timing);
- setTimeout(()=>old.remove(),340);
- next.animate([{transform:'translateY('+(dir*55)+'%)',opacity:0},{transform:'translateY(0)',opacity:1}],timing)
+ // Both titles are centred. Keep their line boxes apart even for a two-line heading.
+ const distance=dir*((old.offsetHeight+next.offsetHeight)/2+4);
+ const timing={duration:300,easing:'cubic-bezier(.2,.7,.2,1)'};
+ const atRest={transform:'none',opacity:1};
+ const away=y=>({transform:'translateY('+y+'px)',opacity:0});
+ const exit=old.animate([atRest,away(-distance)],{...timing,fill:'forwards'});
+ exit.onfinish=()=>old.remove();
+ next.animate([away(distance),atRest],timing)
 }
 function renderText(a,b,fraction){
  const key=a+','+b;
