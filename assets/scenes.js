@@ -5,7 +5,7 @@ const {sin,cos,sqrt,abs,max,min,PI,hypot}=Math,T=2*PI;
 const labels={
  views:['위도·경도|Lat / long','균일 각도|Equal angles','피보나치|Fibonacci','조작부 집중|Panel focus'],
  nexa:['COLMAP','RGB · 희소|RGB · sparse','RGB + Depth','밀집 복원|Dense cloud'],
- scene:['구매 기록|Purchase','가상 예시|Example','배치와 동선|Layout & path','가상 예시|Example'],
+ scene:['구매 기록|Purchase','가상 예시|Example','로봇 작업|Robot task','가상 예시|Example'],
  display:['고정 시점|Fixed','정면|Front','시점 추적|Tracked','좌우로 이동|Move sideways'],
  agent:['3ds Max','원본|Source','자동 경량화|Automated','PBR + Mesh'],
  ar:['실제 공간|Room','배치 전|Before placement','모바일 AR|Mobile AR','TV 배치|Virtual TV'],
@@ -117,7 +117,7 @@ function build(id,N){
    xyz[j+2]=mix(src[j+2],dst[j+2],f);
    opacity[i]=mix(start[i],end[i],f)
   }
-  if(update)update(q,x,xyz,parts,opacity)
+  if(update)update(q,x,xyz,parts,opacity,src,dst)
  }
  pose(0,0);
  return {id,xyz,shades,parts,light,marks,hasCorrection:marks.includes(1),opacity,pose,occlude,baseYaw,basePitch,
@@ -221,52 +221,99 @@ function capture({dot,draw,rand},focus){
  })
 }
 
-function household({block,oval,tube,dot,rand,edge,draw}){
- // A fictional purchase, conversation and proposed task, not a recorded simulation.
- const room=p=>shifted(rot(p,-.61,.48),[.66,-.12,0],.75);
- const fixed=(p,c,l)=>dot(room(p),c,l,room(p),.29,.68);
- const place=(delay,c)=> (p,k,l)=>{
-  const a=room(p);
-  dot([a[0],a[1]+.36,a[2]],c??k,l,a,0,1,delay,.16)
- };
+function household({block,oval,tube,dot,rand,edge,draw,section,motion}){
+ // An illustrative household request. The two receipt lines correspond to
+ // the two appliances in the room, with one garment following the task.
+ const vector=p=>rot(p,-.35,.286).map(v=>v*.808);
+ const room=p=>shifted(vector(p),[.615,-.035,0]);
+ const surface=(p,c,l)=>dot(room(p),c,l);
+ const wall=(p,c,l)=>dot(room(p),c,l,room(p),.44);
  for(const sign of [-1,1]){
-  edge(room([-1,-.69,sign]),room([1,-.69,sign]),300);
-  edge(room([sign,-.69,-1]),room([sign,-.69,1]),300)
+  edge(room([-1,-.76,sign]),room([1,-.76,sign]),235,4);
+  edge(room([sign,-.76,-1]),room([sign,-.76,1]),235,4)
  }
- for(const p of [[-1,0,-1],[-1,0,1],[1,0,-1]])edge(room([p[0],-.69,p[2]]),room([p[0],.85,p[2]]),160);
- block([0,-.72,0],[2,.06,2],2600,5,fixed);
- block([0,.06,-1],[2,1.55,.03],2200,5,fixed);
- block([-1,.06,0],[.03,1.55,2],2100,5,fixed);
- // Washer, laundry basket, a low bench and the robot's path.
- const washer=place(.19),seat=place(.34,4);
- block([.56,-.14,-.65],[.72,1.1,.65],3650,0,washer);
- block([.67,.27,-.309],[.29,.127,.03],320,1,washer);
- tube([.56,-.2,-.34],[.56,-.2,-.24],.295,.295,960,1,washer);
- oval([.56,-.2,-.239],[.246,.246,.04],1060,2,washer);
- block([-.71,-.43,-.36],[.48,.55,1.15],1330,0,seat);
- block([-.87,-.04,-.36],[.18,.36,1.15],870,4,seat);
- const basket=place(.42,2);
- tube([-.61,-.68,.64],[-.61,-.29,.64],.17,.24,850,2,basket);
- for(let i=0;i<7;i++)oval([-.61+.125*cos(i),-.3+.04*rand(),.64+.12*sin(i)],[.094,.079,.095],150,0,place(.45));
- const route=u=>room([-.41+1.02*u,-.65,.48+.2*sin(PI*u)-.53*u]);
- for(let i=0;i<920;i++){
-  const u=rand(),p=route(u);p[2]+=.026*(rand()-.5);
-  if((u*14)%1<.67)dot(p,2,.25,p,0,1,.54+.32*u)
+ for(const [x,z] of [[-1,-1],[-1,1],[1,-1]])edge(room([x,-.76,z]),room([x,.85,z]),126,4);
+ block([0,-.79,0],[2,.06,2],1750,5,wall);
+ block([0,.045,-1],[2,1.61,.03],1420,5,wall);
+ block([-1,.045,0],[.03,1.61,2],1180,5,wall);
+ // Open Styler with hanging rail, recessed interior, vent and swing door.
+ const sx=-.534,wx=.506;
+ for(const s of [-1,1]){
+  block([sx+s*.354,.038,-.575],[.045,1.596,.706],928,0,surface);
+  block([sx,.038+s*.772,-.575],[.711,.055,.706],497,0,surface)
  }
- draw(({line,label,fill},q)=>{
-  const receipt=rect(-1.23,.11,0,1.13,1.45);
-  fill(receipt,'#f7faff',.99);line(receipt,grey,.68);
-  label([-1.23,.62,0],'구매 내역|Receipt');
-  line([[-1.67,.47,0],[-.79,.47,0]],grey,.7,.8,true);
-  for(const [i,item] of ['세탁기|Washer','빨래 바구니|Basket'].entries()){
-   label([-1.35,.29-i*.24,0],item,navy,1,10);label([-.86,.29-i*.24,0],'×1',blue,1,10)
+ block([sx,.015,-.9],[.657,1.446,.029],888,5,surface);
+ block([sx,-.617,-.555],[.677,.232,.609],862,4,surface);
+ for(let i=0;i<4;i++)edge(room([sx-.231,-.569-i*.031,-.241]),room([sx+.231,-.569-i*.031,-.241]),81,1);
+ const door=(p,c,l)=>surface(shifted(rot(p,-.24),[sx-.361,.042,-.221]),c,l);
+ block([0,0,.345],[.038,1.557,.694],1090,4,door);
+ tube([sx-.323,.677,-.381],[sx+.323,.677,-.381],.019,.019,209,1,surface);
+ // Front-loading washer. The final position is inside the porthole.
+ block([wx,-.207,-.551],[.844,1.103,.763],3370,0,surface);
+ block([wx+.104,.198,-.157],[.417,.129,.028],382,1,surface);
+ tube([wx-.234,.202,-.17],[wx-.234,.202,-.105],.078,.078,217,1,surface);
+ tube([wx,-.301,-.18],[wx,-.301,-.097],.333,.333,1150,1,surface);
+ oval([wx,-.301,-.116],[.288,.288,.032],1030,4,surface);
+ const hanger=[sx,.462,-.38],drum=[wx,-.301,-.073];
+ const outline=[[-.099,0],[-.285,-.086],[-.363,-.274],[-.225,-.336],[-.184,-.241],
+  [-.184,-.723],[.184,-.723],[.184,-.241],[.225,-.336],[.363,-.274],[.285,-.086],[.099,0],[0,-.084],[-.099,0]];
+ const target=(u,v)=>[wx+.314*u,-.301+(v+.35)*.427,-.074];
+ const shirt=(u,v)=>[sx+.904*u,.462+v,-.374+.026*cos(39*u)*v];
+ // Keep the shirt identifiable as it comes out toward the viewer, then folds.
+ const travel=q=>smooth((q-.08)/.74);
+ const offset=q=>[0,.27*sin(PI*q),.986*sin(PI*q)];
+ const running=q=>smooth((q-.82)/.18);
+ const centre=new THREE.Vector3(...room(drum)),axis=new THREE.Vector3(...vector([0,0,1])).normalize();
+ const spin=new THREE.Quaternion(),point=new THREE.Vector3();
+ section(1);
+ for(let i=0;i<2640;i++){
+  const v=-.723*rand(),u=(rand()-.5)*.735;
+  let inside=false;
+  for(let j=1;j<outline.length;j++){
+   const [x,y]=outline[j-1],[a,b]=outline[j];
+   if((y>v)!==(b>v)&&u<(a-x)*(v-y)/(b-y)+x)inside=!inside
   }
-  for(let i=0;i<35;i++)if(i%4!==1)line([[-1.65+i*.024,-.22,0],[-1.65+i*.024,-.42,0]],navy,.68,i%3?1:2);
-  line([[-.68,.65,0],[-.5,.98,0],[-.34,.98,0]],blue,.57*smooth(q*4),.9,true);
-  label([.52,1.09,0],'가족 대화|Family conversation',grey,1-smooth(q*4));
-  label([.57,1.09,0],'“아이 옷은 따로 빨자”|“Wash the baby clothes separately”',navy,smooth(q*4));
-  label([.49,-1.19,0],'아기 옷을 세탁기로 옮기기|Take baby clothes to the washer',blue,smooth((q-.48)*2));
-  line([route(.86),route(1),room([.41,-.65,-.04])],blue,q,1.6)
+  if(inside)dot(room(shirt(u,v)),2,.32*cos(39*u),room(target(u,v)),1,.96)
+ }
+ motion((q,slide,xyz,parts,opacity,src,dst)=>{
+  const t=travel(q),move=vector(offset(t));
+  spin.setFromAxisAngle(axis,-T*.93*running(q));
+  for(let i=0;i<parts.length;i++)if(parts[i]===1){
+   const j=3*i;
+   for(let k=0;k<3;k++)xyz[j+k]=mix(src[j+k],dst[j+k],t)+move[k];
+   if(q>.82)point.fromArray(xyz,j).sub(centre).applyQuaternion(spin).add(centre).toArray(xyz,j)
+  }
+ });
+ draw(({line,label,fill},q)=>{
+  const receipt=rect(-1.241,.08,0,1.19,1.482);
+  fill(receipt,'#f7faff',.99);line(receipt,grey,.68);
+  label([-1.241,.605,0],'LG전자 구매 내역|LG Electronics',navy,1,10.4);
+  line([[-1.709,.455,0],[-.775,.455,0]],grey,.7,.8,true);
+  for(const [i,item] of ['세탁기|Washer','스타일러|Styler'].entries()){
+   label([-1.368,.262-i*.25,0],item,navy,1,10.5);label([-.832,.262-i*.25,0],'×1',blue,1,10)
+  }
+  for(let i=0;i<35;i++)if(i%4!==1)line([[-1.653+i*.024,-.227,0],[-1.653+i*.024,-.434,0]],navy,.68,i%3?1:2);
+  label([.135,1.108,0],'“스타일러에 있는 옷을 세탁기에 넣고 돌려줘”|“Wash the clothes from the Styler.”',navy,1,11.4);
+  line([[sx-.06,.638,-.38],[sx-.046,.688,-.38],[sx+.034,.696,-.38],[sx+.048,.637,-.38],hanger].map(room),navy,.84,1.05);
+  line([hanger,[sx-.279,.325,-.38],[sx+.279,.325,-.38],hanger].map(room),navy,.7,1.1);
+  const t=travel(q),shift=offset(t);
+  const garment=outline.map(([u,v])=>{
+   const p=room(shifted(lerp(shirt(u,v),target(u,v),t),shift));
+   return point.fromArray(p).sub(centre).applyQuaternion(spin).add(centre).toArray()
+  });
+  fill(garment,blue,.14);line(garment,blue,.97,1.32);
+  const circle=(r,start=0,length=1)=>path(46,u=>{
+   const a=T*(start+length*u);
+   return room([drum[0]+r*cos(a),drum[1]+r*sin(a),drum[2]+.01])
+  });
+  line(circle(.328),navy,.83,1.26);
+  const wash=running(q);
+  for(let i=0;i<2;i++)line(circle(.265,i*.5-.93*wash,.35),blue,wash,1.98);
+  fill(ellipse(wx+.244,.201,-.124,.033).map(room),green,wash);
+  const route=u=>room([sx+(wx-sx)*u,-.742,.037+.4*sin(PI*u)]);
+  line(path(48,u=>route(u*t)),blue,.84,1.31,true);
+  line([room([wx-.164,-.742,.112]),route(1),room([wx-.062,-.742,.228])],blue,t,1.64);
+  label([.535,-1.184,0],q<.15?'스타일러에서 옷 꺼내기|Take clothes out of the Styler':q<.85?'세탁기에 넣기|Load the washer':'세탁 시작|Start the wash',blue)
  })
 }
 function parallax({block,oval,tube,dot,section,draw,motion}){

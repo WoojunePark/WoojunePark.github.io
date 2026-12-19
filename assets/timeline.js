@@ -462,7 +462,7 @@ function updateReadout(){
  chip.querySelector('b').textContent=t(after?'보정 후|After':'보정 전|Before');
  chip.querySelector('span').textContent=t(after?'오차 5px 미만|Error < 5px':'오차 20px 초과|Error > 20px');
 }
-function changeView(value,duration=shownId==='shirt'?650:320){
+function changeView(value,duration=(shownId==='shirt'||shownId==='scene')?650:320){
  if(!value)correctedAt=-Infinity;
  Studio.setStep(shownId,value,duration);updateReadout()
 }
@@ -479,8 +479,8 @@ function cueCompare(){
   if(!canCompare()||!orbit.visible||document.hidden||holding||peek||reduce.matches)return;
   justEntered=false;
   freezePose();
-  // Allow separate beats for stitching and settling without changing the loop interval.
-  const duration=shownId==='shirt'?1320:shownId==='sisr'?1250:transitionDuration;
+  // Leave time for multi-step demonstrations without changing the loop interval.
+  const duration=({shirt:1320,sisr:1250,scene:1780})[shownId]??transitionDuration;
   changeView(1-(Studio.states[shownId]||0),duration);
   freePose(duration);
   cueCompare()
