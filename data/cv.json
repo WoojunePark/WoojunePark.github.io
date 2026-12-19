@@ -1,7 +1,7 @@
 {
   "schema_version": "final-offer.site-public/v1",
-  "updated": "2026-12-18",
-  "content_hash": "sha256:a9a4c2843af497cb1796a27bb341870f052c66669ae0a870ca4be18a7f8073b1",
+  "updated": "2026-12-19",
+  "content_hash": "sha256:b167ce5e12498650b3126e8e92167b2cac3a2b3a33f6f7f841212f25c84b6cd1",
   "site": {
     "url": "https://woojunepark.github.io",
     "cv_file_prefix": "CV_Woojune_Park",
@@ -1796,5 +1796,219 @@
       "mesh": false,
       "venue": "IPIU"
     }
-  ]
+  ],
+  "homepage": {
+    "lead": "3D 비전과 AI로 제품 제작과 검증에 쓰이는 도구를 만듭니다.|I build AI agents and 3D vision tools for product teams.",
+    "roles": {
+      "applied-ai": [
+        "agent",
+        "ar",
+        "nexa"
+      ],
+      "3d-vision": [
+        "robot",
+        "nexa",
+        "mosaic"
+      ],
+      "graphics": [
+        "display",
+        "mesh",
+        "cloth"
+      ]
+    },
+    "cards": {
+      "agent": [
+        "경량화 에이전트|Optimization agent",
+        "207.54 → 4.80 MB · 테스트 1건|207.54 → 4.80 MB · one test"
+      ],
+      "ar": [
+        "LG.com 모바일 AR|LG.com mobile AR",
+        "200여 개 모델|200+ models"
+      ],
+      "nexa": [
+        "NEXA ONE|NEXA ONE",
+        "PSNR +1.53 dB · 5개 데이터셋|PSNR +1.53 dB · 5 datasets"
+      ],
+      "robot": [
+        "로봇 카메라|Robot camera",
+        "20px 초과 → 5px 미만|>20 px → <5 px"
+      ],
+      "mosaic": [
+        "MosaicMVS|MosaicMVS",
+        "IEEE TMM|IEEE TMM"
+      ],
+      "display": [
+        "실시간 시차|Head tracking",
+        "4K · 두 화면|4K · dual display"
+      ],
+      "mesh": [
+        "메시 경량화|Mesh optimization",
+        "|"
+      ],
+      "cloth": [
+        "의상 시뮬레이션|Cloth simulation",
+        "|"
+      ]
+    },
+    "tags": {
+      "Camera Calibration": "jade",
+      "Forward Kinematics": "jade",
+      "Gaussian Splatting": "jade",
+      "OCR": "jade",
+      "3ds Max": "sky",
+      "V-Ray": "sky",
+      "Open3D": "jade",
+      "OpenCV": "jade",
+      "NumPy": "jade",
+      "Postshot": "jade",
+      "LangGraph": "violet",
+      "Isaac Sim": "sand",
+      "Nemotron": "violet",
+      "Unreal Engine 5": "sky",
+      "Motion Tracking": "sand",
+      "nDisplay": "sky",
+      "Live Link": "sky",
+      "MCP": "violet",
+      "RapidCompact": "violet",
+      "Blender": "sky",
+      "glTF Transform": "sky",
+      "GLB": "sky",
+      "USDZ": "sky",
+      "Multi-View Stereo": "jade",
+      "Simplygon": "sky",
+      "Unity": "sand",
+      "ELoom3D": "sand",
+      "C++": "jade",
+      "Assimp": "sky",
+      "Filament": "sky",
+      "VStitcher": "sand",
+      "Structure-from-Motion": "jade",
+      "Bundle Adjustment": "jade",
+      "Light Field": "sky",
+      "Super-Resolution": "violet",
+      "Quantization": "violet"
+    },
+    "studies": {
+      "robot": [
+        "두 팔로 카메라를 보정하는 과정|Calibrating from both arms",
+        [
+          "관측|Observe",
+          "머리 카메라가 본 양팔의 윤곽을 SAM2로 분리했습니다.|SAM2 extracted the arm silhouettes in the head camera image."
+        ],
+        [
+          "비교|Compare",
+          "관절 각도로 계산한 팔의 위치를 카메라 영상에 투영했습니다. 파란 점이 실제 팔의 윤곽에서 벗어난 부분을 확인했습니다.|The arm positions computed from joint angles were projected into the image. Blue points show the misalignment."
+        ],
+        [
+          "보정|Correct",
+          "두 윤곽이 겹치도록 렌즈 왜곡과 카메라 자세를 조정했습니다. CLOiD의 투영 오차는 20px 초과에서 5px 미만으로 줄었습니다.|Adjusting distortion and camera pose brought the two contours together. Projection error on CLOiD dropped from over 20 px to under 5 px."
+        ]
+      ],
+      "views": [
+        "사진을 세 배로 늘려도 부족했던 이유|Why three times the images fell short",
+        [
+          "가설|Hypothesis",
+          "일정한 간격으로 촬영하는 위치를 더 촘촘히 배치하면 작은 글자와 테두리도 잘 복원될까?|Would denser, uniformly spaced views recover fine print and edges?"
+        ],
+        [
+          "실험|Test",
+          "사진을 300장에서 900장으로 늘렸지만 PSNR 개선 폭은 최대 0.14 dB였습니다.|Moving from 300 to 900 images improved PSNR by at most 0.14 dB."
+        ],
+        [
+          "방향 전환|Decision",
+          "글자와 경계가 있는 위치를 3D 공간에 표시하고 그 부분이 잘 보이는 각도를 찾았습니다.|I marked lettering and edges in 3D and searched for angles that showed those regions clearly."
+        ],
+        [
+          "실패와 수정|Recovery",
+          "한 장면의 초기 실험에서 근접 사진을 그대로 추가하자 화질이 떨어졌습니다. 사진을 잘라 학습해 손실을 회복했습니다. 다른 장면에서도 같은 효과가 나는지는 이 실험만으로 알 수 없습니다.|In one preliminary scene, adding close-ups directly hurt quality. Training with cropped images recovered the loss. This single scene does not establish generalization."
+        ]
+      ],
+      "agent": [
+        "마케터의 요청을 실행하는 에이전트|Turning a marketer’s request into a job",
+        [
+          "도구 연결|Tools",
+          "MCP 도구만 사용한 자연어 시나리오 5개 중 4개가 성공했습니다. 서버 스레드에서 Blender 실행 환경 오류가 나서 별도 백그라운드 작업으로 분리했습니다.|Four of five scenarios passed with plain MCP tools. Blender context errors in server threads led to isolated headless jobs."
+        ],
+        [
+          "측정|Measure",
+          "“웹용으로 최적화해 줘.” 입력을 검증하고 glTF Transform으로 자산의 상태를 측정합니다. 그림은 예시입니다. 테스트 모델은 207.54 MB, 삼각형 2,607,777개였습니다.|“Optimize for web.” Validate the input and measure it with glTF Transform. The illustrative model represents a test asset that started at 207.54 MB and 2,607,777 triangles."
+        ],
+        [
+          "판단|Decide",
+          "제가 설계한 LangGraph 상태 머신에서 LLM은 측정값과 목표를 보고 프리셋이나 조정 단계를 선택합니다. RapidCompact 실행 후 다시 측정하며 조정 단계는 최대 5회입니다.|In the LangGraph state machine I designed, the LLM chooses a preset or an adjustment based on measurements and targets. It measures again after RapidCompact, with up to five adjustment steps."
+        ],
+        [
+          "결과|Result",
+          "테스트 모델 한 개가 한 번의 실행으로 4.80 MB, 삼각형 231,456개가 됐습니다. 화면은 원리 설명용입니다. LG.com에 적용한 200여 개 모델은 별도의 자동화 파이프라인 실적입니다.|One test asset reached 4.80 MB and 231,456 triangles in one iteration. The illustration is schematic. The 200+ LG.com assets belong to a separate automation pipeline."
+        ]
+      ],
+      "nexa": [
+        "입력 점군만 바꾼 비교 실험|Changing only the input points",
+        [
+          "문제|Problem",
+          "무늬가 없는 가전 표면에서는 사진끼리 같은 지점을 찾기가 어렵습니다.|Featureless appliance surfaces make it hard to match points between images."
+        ],
+        [
+          "설계|Design",
+          "3ds Max 플러그인으로 설계 파일에서 카메라 위치와 표면 점을 직접 추출했습니다.|I built a 3ds Max plugin to obtain camera poses and surface points from the original design."
+        ],
+        [
+          "검증|Test",
+          "가전 데이터셋 5개에서 학습 설정을 유지한 채 입력 점군만 교체했습니다. NuRec 평균 PSNR이 37.74 dB에서 39.27 dB로 올랐습니다.|Holding training settings fixed across five datasets, changing only the input points raised mean NuRec PSNR from 37.74 to 39.27 dB."
+        ]
+      ],
+      "display": [
+        "평면 TV 안에 깊이가 생기는 원리|How a flat screen shows depth",
+        [
+          "시점 추적|Tracking",
+          "TV 위 양쪽 모서리에 베이스 스테이션을 설치하고 VIVE Tracker의 위치를 관람자의 시점으로 사용합니다.|Two base stations sit on the top corners of the TV. The VIVE Tracker position represents the viewer’s eye."
+        ],
+        [
+          "투영|Projection",
+          "Unreal Engine의 가상 카메라가 관람자의 위치를 따라갑니다. 화면 모서리는 그대로 두고 그 창 너머의 물체가 보이는 방향을 바꿉니다.|A virtual camera in Unreal Engine follows the viewer. The screen edges stay fixed as the view into the space beyond them changes."
+        ],
+        [
+          "시연|Demo",
+          "V-Ray 렌더로 만든 3DGS 장면을 4K에서 실시간으로 시연하고 두 화면으로 확장했습니다. 여기서는 가전 모형으로 한 화면의 시차를 재현합니다.|The 4K demo used a 3DGS scene built from V-Ray renders and later expanded to two screens. This illustration shows parallax on one display."
+        ]
+      ]
+    },
+    "milestones": [
+      {
+        "date": "2025.12",
+        "before": "agent",
+        "fields": [
+          0,
+          2
+        ],
+        "label": "LG전자 CTO부문 · XR Task 이동|LG Electronics CTO · Moved to XR Task"
+      },
+      {
+        "date": "2022.02",
+        "before": "array",
+        "fields": [
+          2
+        ],
+        "label": "LG전자 CTO부문 입사 · 3D Graphics|Joined LG Electronics CTO · 3D Graphics"
+      },
+      {
+        "date": "2022.02",
+        "before": "array",
+        "fields": [
+          0,
+          1
+        ],
+        "label": "서강대학교 전자공학 석사 졸업|Sogang University · M.S. in Electronics Engineering"
+      },
+      {
+        "date": "2020.02",
+        "before": "sisr",
+        "fields": [
+          0
+        ],
+        "label": "서강대학교 전자공학 학사 졸업|Sogang University · B.E. in Electrical and Electronics Engineering"
+      }
+    ],
+    "ipiuHistory": true
+  }
 }

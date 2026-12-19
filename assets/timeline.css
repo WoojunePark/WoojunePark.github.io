@@ -301,7 +301,7 @@ h3{font-weight:680;letter-spacing:-.026em}
 /* Keep the title and employer intact at every width. */
 .identity p.role{display:flex;column-gap:.24em;flex-wrap:wrap;max-width:none}
 .role>span{white-space:nowrap}
-@media(max-width:375px){
+@media(max-width:440px){
  .identity p.role{flex-direction:column}
  .role .comma{display:none}
 }
@@ -498,11 +498,16 @@ footer .top{white-space:nowrap}
  }
 }
 @container (max-width:208px){.short-name .society{display:none}}
-.story.paper .venue-source{white-space:normal;text-wrap:balance;word-break:keep-all}
-.credit .metric{font-size:13px;font-weight:560;color:#4b5c76;font-variant-numeric:tabular-nums}
+.story.paper .venue-source{white-space:normal;word-break:keep-all}
+.credit .metric{font-size:13px;font-weight:400;color:#4b5c76;font-variant-numeric:tabular-nums}
 .credit .metric::before{content:'';display:inline-block;background:#c3cbda;width:1px;height:.95em;vertical-align:-.09em;margin-right:9px}
-.story.paper .tools p{font-weight:580;color:#253e63}
-.story.paper .metric-link{color:#1958aa;text-decoration:none;font-weight:640}
+.story.paper .tools p{font-weight:400;color:#4b5c76}
+.story.paper .tools strong{font-weight:690;color:#253e63}
+@container (max-width:505px){
+ .row[data-id="sisr"]:lang(en) .full-name{display:none}
+ .row[data-id="sisr"]:lang(en) .short-name{display:inline}
+}
+.story.paper .metric-link{color:#395d89;text-decoration:none;font-weight:400}
 @media(max-width:620px),(min-width:901px) and (max-width:1100px){
  .authorship,.story.paper .topics span:last-child{font-size:12px}
  .venue{font-size:13px;gap:4px}
@@ -695,4 +700,15 @@ html:has(.study-dialog[open]){overflow:hidden}
 }
 @media(max-width:900px) and (max-height:530px){
  .stage canvas{height:clamp(118px,32svh,168px)}
+}
+
+.milestone{display:flex;align-items:baseline;gap:10px;margin:3px 5px 3px 14px;padding:9px 0;color:#565e6b;font-size:14px;line-height:1.45;font-weight:590;letter-spacing:-.015em;word-break:keep-all;overflow-wrap:anywhere}
+.milestone span{text-wrap:balance}
+.milestone time{color:#727b87;font-size:12px;flex:none;font-weight:500;font-variant-numeric:tabular-nums}
+.milestone:after{content:'';align-self:center;flex:1;min-width:0;border-bottom:1px solid #e4e7ec}
+.tag.neutral{background:#eef0f3;color:#4a5360}
+@media(max-width:620px){
+ .milestone{font-size:12.5px;gap:7px;margin-left:9px;margin-right:0}
+ .milestone time{font-size:11px}
+ .milestone:after{display:none}
 }

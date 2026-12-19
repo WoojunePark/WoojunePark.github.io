@@ -435,6 +435,9 @@ def timeline_html(data: dict) -> str:
     rows = data["timeline"]
     if len({row["id"] for row in rows}) != len(rows) or any(not row["fields"] for row in rows):
         raise ValueError("Timeline ids must be unique and every item needs a field")
+    if data.get("homepage"):
+        settings = json.dumps(data["homepage"], ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+        fragment += f'<script id="homepage-data" type="application/json">{settings}</script>\n'
     payload = json.dumps(rows, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     return (fragment + f'<script id="timeline-data" type="application/json">{payload}</script>\n'
             f'<script src="{asset("assets/three.min.js")}"></script>\n'

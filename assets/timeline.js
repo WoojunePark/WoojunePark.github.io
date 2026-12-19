@@ -22,7 +22,13 @@ const work=loadProjects(JSON.parse(document.getElementById('timeline-data').text
 const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
 const colors=['#00a680','#9753e9','#2677ef','#f28825'], labels=['3D 비전|3D Vision','AI','그래픽스|Graphics','시뮬레이션|Simulation'];
 const query=new URLSearchParams(location.search),focusKey=query.get('focus');
-const roles={'applied-ai':['agent','ar','nexa'],'3d-vision':['robot','nexa','mosaic'],graphics:['display','mesh','cloth']};
+const home=JSON.parse(document.getElementById('homepage-data')?.textContent||'{}');
+if(home.ipiuHistory)indicators.sisr={
+ caption:'국내 대표 영상처리·컴퓨터 비전 학술행사|A leading Korean workshop on image processing and computer vision',
+ short:'국내 대표 비전 학술행사|Korean vision workshop',
+ source:'https://oia.ajou.ac.kr/kr/ajou/studentNews.do?article.offset=60&articleLimit=12&articleNo=339730&mode=view'
+};
+const roles=home.roles||{'applied-ai':['agent','ar','nexa'],'3d-vision':['robot','nexa','mosaic'],graphics:['display','mesh','cloth']};
 let en=query.has('lang')?query.get('lang')==='en':!!roles[focusKey]||!navigator.language.startsWith('ko'),active=-1,field=-1;
 const mobile=matchMedia('(max-width:900px)');
 const systemMotion=matchMedia('(prefers-reduced-motion:reduce)');
@@ -259,7 +265,21 @@ new IntersectionObserver(([entry])=>{
  orbit.visible=entry.isIntersecting;scheduleOrbit()
 }).observe(canvas);
 document.addEventListener('visibilitychange',scheduleOrbit);
+// An intermediate cloud has its own drag pose, independent of both endpoint cameras.
+let inspection=null;
+const between=()=>amount>0&&amount<1;
+function inspectPose(){
+ if(!inspection)return [0,0];
+ const {anchor,yaw,tilt}=inspection;
+ const fade=ease(limit(amount<anchor?amount/anchor:(1-amount)/(1-anchor)));
+ return [yaw*fade,tilt*fade]
+}
+function startInspection(){
+ const [yaw,tilt]=inspectPose();
+ inspection={anchor:amount,yaw,tilt}
+}
 function updateCloud(left,right,t){
+ if(inspection&&(!t||t===1||aShape.id!==work[left].id||bShape.id!==work[right].id))inspection=null;
  aShape=getShape(work[left].id);bShape=getShape(work[right].id);amount=t;
  shape=t<.5?aShape:bShape;
  if(shownId!==shape.id){
@@ -307,7 +327,8 @@ function paint(){
  const gain=1-ease(limit(min(t,u)*2));
  const yaw=turn*gain,tiltAngle=pitch*gain;
  const slide=limit((Studio?.slide||0)-(orbit.manual?0:yaw*1.65),-1,1);
- const a=yaw*(1-tv)-tv*slide*.37*(1-screen),b=tiltAngle*(1-tv);
+ const [lookX,lookY]=inspectPose();
+ const a=yaw*(1-tv)-tv*slide*.37*(1-screen)+lookX,b=tiltAngle*(1-tv)+lookY;
  const ca=cos(a),sa=sin(a),ct=cos(b),st=sin(b);
  const reveal=limit((abs(yaw)+abs(tiltAngle))*(1-hand-tv)*1.6);
  const scale=zoom*S*(.92+.132*hand-.096*tv+.118*screen*tv-.125*weight('cloth')-.16*blend),cx=W*.5,cy=(H-25)*(.499-.065*hand-.034*tv-.036*weight("cloth")+.046*weight("mosaic"));
@@ -378,12 +399,21 @@ canvas.onpointermove=e=>{
   const dx=e.clientX-holding.x,dy=e.clientY-holding.y;
   if(!holding.dragging){
    if(dx*dx+dy*dy<9||e.pointerType==='touch'&&abs(dy)>abs(dx))return;
-   takeCamera();
-   Object.assign(holding,{dragging:true,turn,pitch,slide:Studio?.slide})
+   if(between()){
+    startInspection();
+    Object.assign(holding,{dragging:true,pose:inspection,turn:inspection.yaw,pitch:inspection.tilt})
+   }else{
+    takeCamera();
+    Object.assign(holding,{dragging:true,turn,pitch,slide:Studio?.slide})
+   }
   }
-  if(inTV())Studio.move(holding.slide+dx*3.5/W);
+  if(holding.pose){
+   holding.pose.yaw=holding.turn+dx*.011;
+   holding.pose.tilt=limit(holding.pitch+dy*.008,-1.12,1.12);
+   requestPaint()
+  }else if(inTV())Studio.move(holding.slide+dx*3.5/W);
   else rotate(holding.turn+dx*.011,holding.pitch+dy*.008)
- }else if(inTV()&&e.pointerType==='mouse'&&(e.movementX||e.movementY)){
+ }else if(!between()&&inTV()&&e.pointerType==='mouse'&&(e.movementX||e.movementY)){
   takeCamera();
   Studio.move(((e.clientX-canvas.getBoundingClientRect().left)/W*2-1)*1.75)
  }
@@ -392,6 +422,12 @@ canvas.onlostpointercapture=()=>holding=null;
 canvas.onkeydown=e=>{
  if(!e.key.startsWith('Arrow'))return;
  e.preventDefault();
+ if(between()){
+  startInspection();
+  inspection.yaw+=e.key==='ArrowLeft'?-.22:e.key==='ArrowRight'?.22:0;
+  inspection.tilt=limit(inspection.tilt+(e.key==='ArrowUp'?-.14:e.key==='ArrowDown'?.14:0),-1.12,1.12);
+  requestPaint();return
+ }
  takeCamera();
  const dir=e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:1;
  if(inTV())Studio.move(Studio.slide+dir*.16);
@@ -427,7 +463,7 @@ function chips(w,compact=false){
  const tags=w.tags;
 
  return '<span class="stack">'+tags.map(tag=>{
-   const tone=/^(Camera|C[+][+]|NumPy|OpenCV|Open3D|OCR|Gaussian|Structure|Multi-View|Bundle|Postshot|Forward)/.test(tag)?'jade':
+   const tone=Object.hasOwn(home.tags||{},tag)?home.tags[tag]:/^(Camera|C[+][+]|NumPy|OpenCV|Open3D|OCR|Gaussian|Structure|Multi-View|Bundle|Postshot|Forward)/.test(tag)?'jade':
     /^(MCP|LangGraph|Nemotron|Quantization|RapidCompact|Super-Resolution)/.test(tag)?'violet':
     /^(Unity|ELoom3D|VStitcher|Isaac Sim|Motion Tracking)/.test(tag)?'sand':'sky';
    return '<button type="button" class="tag '+tone+'" aria-pressed="'+(tag===technology)+'" data-tech="'+esc(tag)+'" title="'+esc(tag)+'">'+esc(tag)+'</button>'
@@ -591,12 +627,13 @@ function metricText(metric){
  return metric.year?metric.label+' ('+metric.year+')':metric.label
 }
 function venueCaption(metric){
+ if(metric.short)return '<span class="full-name" data-i="'+esc(metric.caption)+'">'+t(metric.caption)+'</span><span class="short-name" data-i="'+esc(metric.short)+'">'+t(metric.short)+'</span>';
  return '<span class="full-name" data-i="'+esc(metric.caption)+'">'+t(metric.caption)+'</span><span class="short-name"><span class="society">CASS </span><span data-i="대표 학술대회|Flagship">'+t('대표 학술대회|Flagship')+'</span></span>'
 }
 const rows=work.map((w,i)=>{
  const r=document.createElement('div');r.className='row';r.dataset.id=w.id;
  const metric=indicators[w.id];
- const stamp=metric?.caption?'<span class="metric distinction">'+venueCaption(metric)+'</span>':metric?'<span class="metric">'+metricText(metric)+'</span>':'';
+ const stamp=metric?.caption?'<span class="metric distinction">'+venueCaption(metric)+'</span>':metric?'<span class="metric" data-i="'+esc(metricText(metric))+'"></span>':'';
  const venue=w.paper?'<span class="credit"><span class="venue" title="'+esc(w.tech)+'">'+paperIcon+'<span data-i="'+esc(w.venue)+'"></span></span>'+stamp+'</span>':'';
  const author=w.paper?'<span class="authorship">'+penIcon+'<span data-i="'+esc(w.rank)+'"></span></span>':'';
  r.classList.toggle('publication',!!w.paper);
@@ -607,6 +644,24 @@ const rows=work.map((w,i)=>{
  if(more)more.onclick=()=>choose(i,true);
  stream.append(r);return r
 });
+// Milestones take space in the graph but never become a scroll stop or model.
+const milestones=(home.milestones||[]).map(m=>{
+ const row=document.createElement('div');
+ row.className='milestone';
+ const date=document.createElement('time'),label=document.createElement('span');
+ date.textContent=m.date;label.dataset.i=m.label;
+ row.append(date,label);
+ return {...m,row}
+});
+function placeMilestones(){
+ for(const m of milestones){
+  m.row.remove();m.row.lastChild.textContent=t(m.label);
+  if(papersOnly||technology||field>=0&&!m.fields.includes(field))continue;
+  const next=visible.find(i=>i>=byId(m.before));
+  if(next!==undefined)rows[next].before(m.row);
+  else stream.append(m.row)
+ }
+}
 function showFilters(){
  $('.bar h2').hidden=!!technology;
  allButton.setAttribute('aria-pressed',String(!papersOnly&&!technology&&field===-1));
@@ -701,7 +756,7 @@ function storyFor(i){
  const find=s=>el.querySelector(s);
  find('.topics').innerHTML=w.fields.map(k=>'<span>'+dot(k)+t(labels[k])+'</span>').join('')+(w.paper?'<span>'+penIcon+t(w.rank)+'</span>':'');
  find('h3').textContent=t(w.title);find('.words').innerHTML=t(w.detail).split('\n').map(p=>'<p>'+esc(p)+'</p>').join('');
- find('.tools').innerHTML=(w.paper?'<p>'+w.tech+(w.note?' · '+t(w.note):'')+'</p>':'')+chips(w);
+ find('.tools').innerHTML=(w.paper?'<p><strong>'+esc(w.tech)+'</strong>'+(w.note?' · '+t(w.note):'')+'</p>':'')+chips(w);
  const metric=indicators[w.id];
  if(metric){
   const ref=document.createElement('a');ref.href=metric.source;ref.target='_blank';ref.rel='noopener';ref.className='metric-link';
@@ -709,13 +764,13 @@ function storyFor(i){
   if(metric.caption){
    line.classList.add('conference');
    line.title=w.tech;
-   line.textContent=w.venue;
+   line.querySelector('strong').textContent=t(w.venue);
    ref.classList.add('venue-source');
-   ref.innerHTML=venueCaption(metric)+' ↗';
-   ref.title=t(metric.description);
+   ref.innerHTML=esc(t(metric.caption))+' ↗';
+   ref.title=t(metric.description||metric.caption);
    ref.setAttribute('aria-label',ref.title)
   }else{
-   ref.textContent=metricText(metric)+' ↗';
+   ref.textContent=t(metricText(metric))+' ↗';
    ref.title=metric.label==='SCIE'?'Science Citation Index Expanded · Wiley':t('게재처 지표 출처|Venue metric source')
   }
   line.append(' · ',ref)
@@ -799,7 +854,12 @@ function buildGraph(){
  const left=graph.getBoundingClientRect().left;
  const tracks=filters.map(button=>{const r=button.querySelector('i').getBoundingClientRect();return r.left+r.width/2-left});
  const x=k=>tracks[k];
- const h=centers.at(-1)+32;graph.setAttribute('height',h);
+ const top=stream.getBoundingClientRect().top;
+ const events=milestones.filter(m=>m.row.isConnected).map(m=>{
+  const box=m.row.getBoundingClientRect();
+  return {fields:m.fields,y:box.top-top+box.height/2}
+ });
+ const h=Math.max(centers.at(-1),...events.map(m=>m.y))+32;graph.setAttribute('height',h);
  for(let k=0;k<4;k++)svg(graph,'path',{class:'rail',d:'M'+x(k)+' 0V'+h});
  const bg=svg(graph,'g',{}),fg=svg(graph,'g',{class:'history'}),tail=svg(graph,'g',{class:'cursor'});
  const branch=(k,a,b,u,v)=>{
@@ -814,13 +874,17 @@ function buildGraph(){
   }
   routes.push({u,v,el,cursor,p,dx,dy,lengths,last:-1})
  };
- const lastVision=visible.findLastIndex(i=>work[i].fields.includes(0));
- const lanes=visible.map((i,j)=>field===-1&&!technology&&j<=lastVision?[...new Set([0,...work[i].fields])]:work[i].fields);
+ const points=visible.map((n,j)=>({fields:work[n].fields,y:centers[j]})).concat(events).sort((a,b)=>a.y-b.y);
+ const lastVision=points.findLastIndex(m=>m.fields.includes(0));
+ const lanes=points.map(({fields},j)=>field===-1&&!technology&&j<=lastVision?[...new Set([0,...fields])]:fields);
+ for(const m of events)for(const k of m.fields){
+  svg(graph,'circle',{class:'milestone-dot',cx:x(k),cy:m.y,r:small?3.8:4.6,fill:'#868e9b',stroke:'white','stroke-width':1.8})
+ }
  const first=lanes[0],origin=first.includes(field)?field:first[0];
- for(const k of first)branch(k,origin,k,0,centers[0])
+ for(const k of first)branch(k,origin,k,0,points[0].y)
  // Each commit stays on its discipline's x. Curves carry a branch into a shared junction between milestones.
- for(let j=0;j<visible.length-1;j++){
-  const f=lanes[j],g=lanes[j+1],y=centers[j],z=centers[j+1];
+ for(let j=0;j<points.length-1;j++){
+  const f=lanes[j],g=lanes[j+1],y=points[j].y,z=points[j+1].y;
   const shared=f.filter(k=>g.includes(k)),trunk=shared.includes(field)?field:shared[0];
   if(trunk!=null){
    for(const k of shared)branch(k,k,k,y,z);
@@ -871,7 +935,8 @@ function trace(y){
 // Read the same distance along each segment for the SVG and the point renderer.
 // Text and geometry share one reversible scroll fraction.
 let stops=[],progress=0,segment=0;
-const settle=t=>ease(limit((t-.13)/.74));
+// Keep a full model within a quarter of either project without moving the page.
+const settle=t=>ease(limit((t-.25)/.5));
 // Smooth large wheel steps in the illustration only. Native scrolling still
 // controls the list, and any new input can interrupt a project jump.
 const headerGlass=$('.bar');
@@ -912,8 +977,8 @@ function paintPosition(y){
  segment=j;progress=t;
  const nearest=t<.5?j:k;
  select(visible[nearest]);
- const blend=reduce.matches?Number(nearest===k):t,shown=reduce.matches?blend:settle(t);
- at=centers[j]+(centers[k]-centers[j])*blend;
+ const shown=reduce.matches?Number(nearest===k):settle(t);
+ at=centers[j]+(centers[k]-centers[j])*shown;
  trace(at);
  for(const p of pins){
   const weight=p.n===visible[j]?1-shown:p.n===visible[k]?shown:0;
@@ -962,6 +1027,7 @@ function layout(lock=null){
  filters.forEach((b,i)=>b.setAttribute('aria-pressed',!technology&&field===i));
  visible=[];
  rows.forEach((r,i)=>{r.hidden=!matches(work[i]);if(!r.hidden)visible.push(i)});
+ placeMilestones();
  showFilters();
  fitRowTags();
  topY=stream.getBoundingClientRect().top+scrollY;
@@ -1060,7 +1126,7 @@ function language(){
  scope.setAttribute('aria-label',t('목록 필터|Timeline filters'));
  $('.filters').setAttribute('aria-label',t('분야별 모아 보기|Filter by field'));
  filters.forEach((button,k)=>{const label=t(labels[k]);button.setAttribute('aria-label',label);button.title=label});
- rows.forEach((r,i)=>r.firstChild.setAttribute('aria-label',[work[i].date,t(work[i].heading),...(work[i].paper?[t(work[i].rank),work[i].venue,...(indicators[work[i].id]?.caption?[t(indicators[work[i].id].caption)]:[])]:[]),...work[i].fields.map(k=>t(labels[k])),...work[i].tags].join(', ')));
+ rows.forEach((r,i)=>r.firstChild.setAttribute('aria-label',[work[i].date,t(work[i].heading),...(work[i].paper?[t(work[i].rank),t(work[i].venue),...(indicators[work[i].id]?.caption?[t(indicators[work[i].id].caption)]:[])]:[]),...work[i].fields.map(k=>t(labels[k])),...work[i].tags].join(', ')));
  expand(false);layout();
  if(stops[i]!=null)window.scrollTo({top:stops[i]+p*((stops[i+1]??stops[i])-stops[i]),behavior:'instant'});
  syncScroll();select(active,true);status()
@@ -1085,7 +1151,7 @@ window.addEventListener('resize',reflow);
 systemMotion.onchange=()=>{if(mode==='system'){setMotion();layout();syncScroll()}};
 new ResizeObserver(()=>detail.style.setProperty('--detail-height',detail.offsetHeight+'px')).observe(detail);
 // This preview uses only facts already present in the public portfolio.
-const studies={
+const studies=home.studies||{
  robot:['두 팔로 카메라를 보정하는 과정|Calibrating from both arms',
  ['관측|Observe','머리 카메라가 본 양팔의 윤곽을 SAM2로 분리했습니다.|SAM2 extracted the arm silhouettes in the head camera image.'],
  ['비교|Compare','관절 각도로 계산한 팔의 위치를 카메라 영상에 투영했습니다. 파란 점이 실제 팔의 윤곽에서 벗어난 부분을 확인했습니다.|The arm positions computed from joint angles were projected into the image. Blue points show the misalignment.'],
@@ -1209,11 +1275,13 @@ const goTo=id=>{const i=byId(id);if(i>=0)choose(i,false,true)};
 function setLink(id){
  const u=new URL(location.href);u.searchParams.set('lang',en?'en':'ko');u.hash=id||'';history.replaceState(null,'',u)
 }
-for(const id of roles[focusKey]||roles['applied-ai']){
+if(home.lead)jump.firstChild.dataset.i=home.lead;
+for(const id of roles[Object.hasOwn(roles,focusKey)?focusKey:'applied-ai']){
  const b=document.createElement('button'),item=work[byId(id)];
  const h={agent:'경량화 에이전트|Optimization agent',ar:'LG.com 모바일 AR|LG.com mobile AR',nexa:'NEXA ONE',robot:'로봇 카메라|Robot camera',mosaic:'MosaicMVS',display:'실시간 시차|Head tracking',mesh:'메시 경량화|Mesh optimization',cloth:'의상 시뮬레이션|Cloth simulation'};
  const v={agent:'207.54 → 4.80 MB · 테스트 1건|207.54 → 4.80 MB · one test',ar:'200여 개 모델|200+ models',nexa:'PSNR +1.53 dB · 5개 데이터셋|PSNR +1.53 dB · 5 datasets',robot:'20px 초과 → 5px 미만|>20 px → <5 px',mosaic:'IEEE TMM',display:'4K · 두 화면|4K · dual display'};
- b.innerHTML='<b data-i="'+esc(h[id]||item.heading)+'"></b><span data-i="'+esc(v[id]||item.intro)+'"></span><i>↘</i>';
+ const [title,caption]=home.cards?.[id]||[h[id],v[id]];
+ b.innerHTML='<b data-i="'+esc(!title||title==='|'?item.heading:title)+'"></b><span data-i="'+esc(!caption||caption==='|'?item.intro:caption)+'"></span><i>↘</i>';
  b.onclick=()=>{choose(byId(id),false);setLink(id)};jump.lastChild.append(b)
 }
 document.querySelector('header').after(jump);
