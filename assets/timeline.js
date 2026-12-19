@@ -233,6 +233,32 @@ function status(){modelUI(shownId||work[active].id)}
 // The idle camera lives after shape sampling. Never bake a clock into the reversible morph.
 let peek=null,pausePose=false,resumePose,compareTimer=0,justEntered=false;
 const entryDelay=1000,compareInterval=3800,transitionDuration=820;
+// Multi-stage stories play forward. Dissolve back to the input without
+// running the steps backwards or moving the user's camera.
+const processDuration={shirt:1320,sisr:1250,scene:2160,views:2260,nexa:2260};
+const dissolveDuration=360;
+let dissolve=null;
+function beginDissolve(duration){
+ const frame=document.createElement('canvas');
+ frame.width=canvas.width;frame.height=canvas.height;
+ frame.getContext('2d').drawImage(raster,0,0);
+ dissolve={frame,start:performance.now(),duration,pose:Studio.values[shownId]}
+}
+function blendReturn(){
+ if(!dissolve)return 1;
+ const {frame,start,duration}=dissolve;
+ const t=limit((performance.now()-start)/duration);
+ if(t>=1||reduce.matches||frame.width!==canvas.width||frame.height!==canvas.height){
+  dissolve=null;return 1
+ }
+ // Blend the transparent frames with complementary weights. Points shared
+ // by both images retain their original opacity.
+ ctx.save();ctx.resetTransform();ctx.globalAlpha=1-ease(t);
+ ctx.globalCompositeOperation='destination-out';ctx.fillStyle='#000';
+ ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.globalCompositeOperation='lighter';ctx.drawImage(frame,0,0);
+ ctx.restore();requestPaint();return t
+}
 const hint=document.createElement('span');
 hint.className='hold-hint';hint.setAttribute('aria-hidden','true');
 hint.innerHTML='<i></i><span data-i="꾹 눌러 비교|Hold to compare"></span>';
@@ -278,6 +304,7 @@ function viewerOffset(){
  return -span*cos(phase+TAU*orbit.time/9200)
 }
 function takeCamera(){
+ dissolve=null;
  clearTimeout(orbit.resume);
  if(orbit.manual)return;
  if(inTV()&&!reduce.matches)Studio.move(viewerOffset());
@@ -452,12 +479,15 @@ function paint(){
   splat(x*D,y*D,radius*boost,min(1,alpha*f*visibility*(1-cover*.46)*(1-.21*blend)*boost),col)
  }
  buf.putImageData(pixels,0,0);ctx.clearRect(0,0,W,H);ctx.drawImage(raster,0,0,W,H);
+ const reset=blendReturn();
  if(shape.draw){
   const project=(x,y,z)=>{
    const Z=z*ca-x*sa,r=scale*8/(8-Z*ct-y*st);
    return [cx+(x*ca+z*sa)*r,cy-(y*ct-Z*st)*r]
   };
-  shape.draw(ctx,project,scale,1-ease(limit(min(t,u)*3.8)),translateScene,green,eyeZ,eyeX,eyeY)
+  // Fade annotations in sequence so words from different frames never overlap.
+  const alpha=(1-ease(limit(min(t,u)*3.8)))*ease(abs(2*reset-1));
+  shape.draw(ctx,project,scale,alpha,translateScene,green,eyeZ,eyeX,eyeY,reset<.5?dissolve.pose:undefined)
  }
  mirrorStudy();
  // Continue fading even when a drag has stopped the idle camera.
@@ -494,13 +524,18 @@ function updateReadout(){
  chip.querySelector('span').textContent=t(after?'오차 5px 미만|Error < 5px':'오차 20px 초과|Error > 20px');
 }
 function changeView(value,duration=['shirt','scene','views','nexa'].includes(shownId)?650:320){
+ dissolve=null;
+ if(!value&&processDuration[shownId]&&duration&&!reduce.matches){
+  beginDissolve(min(duration,dissolveDuration));
+  duration=0
+ }
  if(!value)correctedAt=-Infinity;
  Studio.setStep(shownId,value,duration);updateReadout()
 }
 function stopCue(){
  clearTimeout(compareTimer);compareTimer=0
 }
-function cueCompare(){
+function cueCompare(delay=justEntered?entryDelay:compareInterval){
  const ready=canCompare()&&orbit.visible&&!document.hidden&&!holding&&!peek;
  hint.classList.toggle('visible',ready&&!hint.dataset.tried);
  if(!ready||reduce.matches){stopCue();return}
@@ -510,14 +545,18 @@ function cueCompare(){
   if(!canCompare()||!orbit.visible||document.hidden||holding||peek||reduce.matches)return;
   justEntered=false;
   freezePose();
-  // Leave time for multi-step demonstrations without changing the loop interval.
-  const duration=({shirt:1320,sisr:1250,scene:2160,views:2260,nexa:2260})[shownId]??transitionDuration;
-  changeView(1-(Studio.states[shownId]||0),duration);
+  const next=1-(Studio.states[shownId]||0);
+  const forward=processDuration[shownId]??transitionDuration;
+  const back=processDuration[shownId]?dissolveDuration:transitionDuration;
+  const duration=next?forward:back;
+  changeView(next,duration);
   freePose(duration);
-  cueCompare()
- },justEntered?entryDelay:compareInterval)
+  // Give both endpoints equal reading time within the original cycle.
+  cueCompare(duration+compareInterval-(forward+back)/2)
+ },delay)
 }
 function leaveCompare(){
+ dissolve=null;
  correctedAt=-Infinity;
  stopCue();
  hint.classList.remove('visible');

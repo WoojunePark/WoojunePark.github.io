@@ -135,10 +135,10 @@ function build(id,N){
  }
  pose(0,0);
  return {id,xyz,shades,parts,light,marks,hasCorrection:marks.includes(1),opacity,pose,occlude,baseYaw,basePitch,
-  draw(ctx,project,s,alpha,translate,flash,eyeZ,eyeX,eyeY){
+  draw(ctx,project,s,alpha,translate,flash,eyeZ,eyeX,eyeY,annotationPose=last){
    if(!annotate||alpha<=0)return;
    ctx.save();ctx.lineJoin=ctx.lineCap='round';
-   annotate(pen(ctx,project,s,alpha,translate),last,at,flash,eyeZ,eyeX,eyeY);ctx.restore()
+   annotate(pen(ctx,project,s,alpha,translate),annotationPose,at,flash,eyeZ,eyeX,eyeY);ctx.restore()
   }}
 }
 // A viewfinder, grip and stepped barrel point along the optical axis.
