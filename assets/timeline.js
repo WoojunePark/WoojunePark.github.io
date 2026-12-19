@@ -401,7 +401,7 @@ function fitRowTags(){
  })
 }
 
-let filtering=null;
+let filtering=null,categoryAnchor=null;
 const boundsOf=i=>rows[i].getBoundingClientRect();
 const mid=r=>r.top+r.height/2;
 function finishFilter(){
@@ -409,7 +409,8 @@ function finishFilter(){
 }
 function applyFilters(tag='',category=-1,keep=active,onlyPapers=papersOnly){
  if(tag===technology&&category===field&&papersOnly===onlyPapers)return;
- finishFilter();
+ interruptJump();finishFilter();
+ if(glide||scrollFrame)syncScroll();
  const before=new Map(visible.map(n=>[n,boundsOf(n)]));
  const old={routes,pins,centers,ids:visible,top:stream.getBoundingClientRect().top};
  const previous=graph.cloneNode(true);
@@ -418,24 +419,30 @@ function applyFilters(tag='',category=-1,keep=active,onlyPapers=papersOnly){
  const oldCloud=cloud.slice(),oldShape=shape;
  const oldActive=active;
  const clones=new Map(visible.map(i=>[i,rows[i].cloneNode(true)]));
- const scopeChanged=onlyPapers!==papersOnly;
+ const previousField=field,previousTag=technology,scopeChanged=onlyPapers!==papersOnly;
  papersOnly=onlyPapers;technology=tag;field=category;
  if(!work.some(matches)){technology='';field=-1}
- let source=keep;
- const survivors=visible.filter(n=>matches(work[n]));
- if(!survivors.includes(keep)){
-  source=keep=survivors.sort((a,b)=>Math.abs(a-active)-Math.abs(b-active))[0];
-  if(scopeChanged){
-   const nearest=work.map((_,i)=>i).filter(i=>matches(work[i])).sort((a,b)=>Math.abs(a-active)-Math.abs(b-active))[0];
-   const r=before.get(nearest);
-   // When no nearby paper is in view, bring the nearest one to the current reading position.
-   keep=nearest;source=!r||r.bottom<$('.bar').getBoundingClientRect().bottom||r.top>innerHeight?oldActive:nearest
-  }
+ const categoryAction=(previousField>=0||category>=0)&&!tag&&!previousTag&&!scopeChanged;
+ // A category is a temporary lens. Keep the original reading position across
+ // category switches until the reader actually scrolls or picks another item.
+ if(!categoryAction||categoryAnchor?.selected!==active||abs((categoryAnchor?.scroll??oldY)-oldY)>2)
+  categoryAnchor=null;
+ if(categoryAction&&!categoryAnchor){
+  categoryAnchor={i:active,y:mid(before.get(active)),top:oldY,base:previousField<0,stops:[...stops],width:innerWidth,height:innerHeight}
  }
- const wanted=keep==null?null:{i:keep,y:mid(before.get(source)),oldY};
+ const options=work.map((_,i)=>i).filter(i=>matches(work[i]));
+ const origin=categoryAnchor?.i??keep;
+ const target=options.includes(origin)?origin:options.reduce((a,b)=>abs(b-origin)<abs(a-origin)?b:a);
+ const reset=categoryAction&&category<0&&categoryAnchor.base&&categoryAnchor.width===innerWidth&&categoryAnchor.height===innerHeight;
+ const from=before.get(keep)||before.get(active);
+ const wanted={i:target,y:categoryAnchor?.y??mid(from),oldY,categoryAction};
+ if(reset)wanted.restore=categoryAnchor;
  expand(false);
  layout(wanted);
- if(!wanted)choose(visible[0],false,true);
+ if(categoryAnchor){
+  if(category<0)categoryAnchor=null;
+  else {categoryAnchor.selected=active;categoryAnchor.scroll=scrollY}
+ }
  if(tag)summary.focus({preventScroll:true});
  else if(category<0)(papersOnly?paperButton:allButton).focus({preventScroll:true});
  if(reduce.matches)return;
@@ -474,11 +481,12 @@ function applyFilters(tag='',category=-1,keep=active,onlyPapers=papersOnly){
    }
    data.routes.forEach(({p,dx,u,v},j)=>{
     const a=Y(u),b=Y(v),k=.55*(b-a);
-    const d='M'+p+' '+a+'C'+p+' '+(a+k)+' '+(p+dx)+' '+(b-k)+' '+(p+dx)+' '+b;
+    const d='M'+p+' '+b+'C'+p+' '+(b-k)+' '+(p+dx)+' '+(a+k)+' '+(p+dx)+' '+a;
     path[j].setAttribute('d',d);path[j+data.routes.length].setAttribute('d',d)
    });
    data.pins.forEach(({n},j)=>{dots[j].style.translate='0 '+dy[data.ids.indexOf(n)]*q+'px'})
  }
+ revealHistory();
  let frameId;
  const baseScroll=scrollY,started=performance.now();
  filtering=()=>{
@@ -565,20 +573,57 @@ const filters=labels.map((s,i)=>{
 });
 let visible=[],centers=[],lines=[],routes=[],pins=[],topY=0,anchor=0,at=0,scrollFrame=0;
 const dock=()=>$('.stage').offsetHeight+read.offsetHeight+parseFloat(getComputedStyle(detail).paddingTop);
-let expandedAt=0;
+let expandedAt=0,cardMotion=null;
+const shade=document.createElement('div');
+shade.className='project-shade';shade.hidden=true;
+document.body.append(shade);
+shade.onclick=()=>read.click();
 function expand(on){
+ const opening=on&&mobile.matches&&!detail.classList.contains('expanded');
+ if(cardMotion){cardMotion.cancel();cardMotion=null}
+ const originTop=opening?detail.getBoundingClientRect().top:0;
+ shade.hidden=!(on&&mobile.matches);
+ detail.style.removeProperty('--sheet-y');
+ detail.style.removeProperty('--lift');
  detail.classList.toggle('expanded',on&&mobile.matches);read.setAttribute('aria-expanded',String(on&&mobile.matches));
  if(on&&mobile.matches){
   expandedAt=scrollY;
-  copyPanel.style.height='auto';
+  copyPanel.style.height='auto';copyPanel.style.removeProperty('--edge');
   copyPanel.replaceChildren(storyFor(active));
   pair='';
-  detail.style.setProperty('--lift',(dock()-detail.offsetHeight)+'px')
+  // Preserve the collapsed footprint, then center from the actual sticky position.
+  detail.style.setProperty('--lift',(dock()-detail.offsetHeight)+'px');
+  const rect=detail.getBoundingClientRect();
+  const offset=Math.round((innerHeight-rect.height)/2)-rect.top;
+  detail.style.setProperty('--sheet-y',offset+'px');
+  if(opening&&!reduce.matches){
+   const startClip=Math.max(0,detail.offsetHeight-dock());
+   cardMotion=detail.animate([
+    {transform:'translateY('+(originTop-rect.top)+'px)',clipPath:'inset(0 0 '+startClip+'px 0 round 12px)'},
+    {transform:'translateY('+offset+'px)',clipPath:'inset(0 round 19px)'}
+   ],{duration:305,easing:'cubic-bezier(.2,.78,.22,1)'});
+   copyPanel.animate([{opacity:0,transform:'translateY(-8px)'},{opacity:1,transform:'none'}],
+     {duration:255,easing:'ease-out'});
+   shade.animate([{opacity:0},{opacity:1}],{duration:210})
+  }
  }
  detail.scrollTop=0;
 }
-read.onclick=()=>{if(detail.classList.contains('expanded')){expand(false);syncScroll()}else choose(active,true)};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!guide.open){if(detail.classList.contains('expanded')){expand(false);read.focus({preventScroll:true})}else if(technology||field>=0)applyFilters();else if(papersOnly)applyFilters('',-1,active,false)}});
+function closeDetail(){
+ if(!detail.classList.contains('expanded'))return;
+ const finish=()=>{expand(false);syncScroll();read.focus({preventScroll:true})};
+ if(reduce.matches){finish();return}
+ cardMotion?.cancel();
+ const cut=Math.max(0,detail.offsetHeight-dock());
+ cardMotion=detail.animate([
+  {clipPath:'inset(0 round 19px)',transform:getComputedStyle(detail).transform},
+  {clipPath:'inset(0 0 '+cut+'px 0 round 12px)',transform:'translateY(0)'}
+ ],{duration:190,easing:'ease-out',fill:'forwards'});
+ shade.animate([{opacity:1},{opacity:0}],{duration:190});
+ cardMotion.onfinish=finish
+}
+read.onclick=()=>{if(detail.classList.contains('expanded'))closeDetail();else choose(active,true)};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!guide.open){if(detail.classList.contains('expanded')){closeDetail()}else if(technology||field>=0)applyFilters();else if(papersOnly)applyFilters('',-1,active,false)}});
 function select(i,force=false){
  if(active===i&&!force)return;
  if(active>=0)rows[active].firstChild.removeAttribute('aria-current');
@@ -696,12 +741,12 @@ function buildGraph(){
  const x=k=>tracks[k];
  const h=centers.at(-1)+32;graph.setAttribute('height',h);
  for(let k=0;k<4;k++)svg(graph,'path',{class:'rail',d:'M'+x(k)+' 0V'+h});
- const bg=svg(graph,'g',{}),fg=svg(graph,'g',{}),tail=svg(graph,'g',{class:'cursor'});
+ const bg=svg(graph,'g',{}),fg=svg(graph,'g',{class:'history'}),tail=svg(graph,'g',{class:'cursor'});
  const branch=(k,a,b,u,v)=>{
-  const p=x(a),q=x(b),dy=v-u,dx=q-p;
-  const path='M'+p+' '+u+' C'+p+' '+(u+dy*.55)+' '+q+' '+(v-dy*.55)+' '+q+' '+v;
-  svg(bg,'path',{d:path,stroke:colors[k],opacity:.39});
-  const el=svg(fg,'path',{d:path,stroke:colors[k],pathLength:1,'stroke-dasharray':'1 1','stroke-dashoffset':1});
+  const p=x(b),q=x(a),dy=v-u,dx=q-p;
+  const path='M'+p+' '+v+' C'+p+' '+(v-dy*.55)+' '+q+' '+(u+dy*.55)+' '+q+' '+u;
+  svg(bg,'path',{d:path,stroke:colors[k],opacity:field>=0&&k!==field?.16:.29});
+  const el=svg(fg,'path',{d:path,stroke:colors[k],opacity:field>=0&&k!==field?.5:1,pathLength:1,'stroke-dasharray':'1 1','stroke-dashoffset':1});
   const cursor=svg(tail,'circle',{r:small?3.7:5,fill:colors[k]});
   const lengths=[0];
   for(let i=1;i<=64;i++){
@@ -743,9 +788,10 @@ function buildGraph(){
   })
  });
 }
+// The saturated region follows the accumulated work up to the selected commit.
 function trace(y){
  for(const a of routes){
-  const fraction=reduce.matches?1:limit((y-a.u)/a.dy);
+  const fraction=limit((a.v-y)/a.dy);
   if(a.last===fraction)continue;
   a.last=fraction;
   if(fraction===0||fraction===1){
@@ -760,7 +806,7 @@ function trace(y){
   const k=Math.floor(64*u),v=64*u-k,d=a.lengths;
   a.el.setAttribute('stroke-dashoffset',1-((1-v)*d[k]+v*d[k+1])/d[64])
  }
- for(const p of pins)p.node.style.strokeOpacity=p.y<=y+3||p.n===active||reduce.matches?'1':'.77'
+ for(const p of pins)p.node.style.strokeOpacity=p.y>=y-3||p.n===active?'1':'.77'
 }
 // Read the same distance along each segment for the SVG and the point renderer.
 // Text and geometry share one reversible scroll fraction.
@@ -770,6 +816,17 @@ const settle=t=>ease(limit((t-.13)/.74));
 // controls the list, and any new input can interrupt a project jump.
 const headerGlass=$('.bar');
 let glassBottom=0,shownY=0, lastY=0, jumpFrame=0, glide=null;
+let firstTrace=true;
+function revealHistory(){
+ if(reduce.matches)return;
+ const layer=graph.querySelector('.history');
+ if(!layer?.animate)return;
+ const bottom=Math.min(centers.at(-1)+8,scrollY+innerHeight-topY+10);
+ if(bottom-at<36)return;
+ const clip=y=>'inset('+Math.round(y)+'px -12px -12px -12px)';
+ layer.animate([{clipPath:clip(bottom)},{clipPath:clip(Math.max(0,at-4))}],
+   {duration:580,easing:'cubic-bezier(.32,.03,.2,1)'})
+}
 function syncScroll(){
  cancelAnimationFrame(scrollFrame);scrollFrame=0;glide=null;
  lastY=scrollY;
@@ -859,10 +916,12 @@ function layout(lock=null){
  let goal;
  if(lock){
   const j=visible.indexOf(lock.i);
-  const offset=topY+centers[j]-lock.y;
-  const minY=Math.min(lock.oldY,document.querySelector('header').getBoundingClientRect().height);
+  const safeY=lock.y<glassBottom+half[j]-1?glassBottom+half[j]+4:lock.y;
+  const offset=topY+centers[j]-safeY;
+  const minY=Math.min(lock.oldY,Math.max(0,Math.ceil(topY-glassBottom)));
   // Keep the chosen project at the same screen pixel where the shorter list allows it, never by adding space above the list.
-  goal=Math.round(Math.max(offset,minY,j));
+  const headerVisible=lock.oldY<topY-glassBottom;
+  goal=lock.categoryAction&&headerVisible&&j===0?lock.oldY:Math.round(Math.max(offset,minY,j));
   // Gradually recover the usual reading line.
   const natural=lines.map(y=>topY+y-anchor);
   const shift=goal-natural[j];
@@ -872,7 +931,10 @@ function layout(lock=null){
   for(let k=j+1;k<stops.length;k++)stops[k]=Math.max(stops[k-1]+1,stops[k]);
   if(j>0)stops[0]=0
  }
- fitEnd(lock?visible.indexOf(lock.i):-1);
+ if(lock?.restore&&lock.restore.stops.length===visible.length){
+  stops=lock.restore.stops.slice();goal=lock.restore.top
+ }
+ fitEnd(lock?.restore?-1:(lock?visible.indexOf(lock.i):-1));
  buildGraph();
  if(goal!=null)window.scrollTo({top:goal,behavior:'instant'});
  syncScroll()
@@ -884,6 +946,7 @@ for(const event of ['wheel','touchstart','pointerdown','keydown']){
  window.addEventListener(event,interruptJump,{passive:true})
 }
 function stepScroll(now){
+ if(scrollY!==lastY)graph.querySelector('.history')?.getAnimations().forEach(anim=>anim.cancel());
  scrollFrame=0;
  if(jumpFrame)return;
  const target=scrollY,delta=abs(target-lastY);
@@ -904,11 +967,13 @@ window.addEventListener('scroll',()=>{
  if(!jumpFrame&&!scrollFrame)scrollFrame=requestAnimationFrame(stepScroll)
 },{passive:true});
 function choose(i,show,instant=false){
+ categoryAnchor=null;
  interruptJump();
  finishFilter();
  expand(false);
  if(!matches(work[i])){papersOnly=false;field=-1;technology='';layout()}
  const target=stops[visible.indexOf(i)],inline=mobile.matches&&show;
+ if(inline&&active===i&&(amount===0||amount===1)){expand(true);return}
  const from=scrollY,dist=abs(from-target);
  const arrive=()=>{
   jumpFrame=0;
@@ -928,6 +993,7 @@ function choose(i,show,instant=false){
  jumpFrame=requestAnimationFrame(travel)
 }
 function language(){
+ categoryAnchor=null;
  const i=segment,p=progress;
  document.documentElement.lang=en?'en':'ko';
  all('[data-i]').forEach(el=>el.textContent=t(el.dataset.i));
@@ -943,6 +1009,7 @@ function language(){
 $('.lang').onclick=()=>{en=!en;language();setLink(scrollY>0?work[active].id:'')};
 let resizeFrame;
 function reflow(){
+ categoryAnchor=null;
  const id=work[active]?.id,portion=segment,fraction=progress;
  cancelAnimationFrame(resizeFrame);
  resizeFrame=requestAnimationFrame(()=>{
@@ -1018,19 +1085,52 @@ function mirrorStudy(){
  const c=preview.getContext('2d');c.clearRect(0,0,preview.width,preview.height);c.drawImage(canvas,0,0)
 }
 function openStudy(id){
- goTo(id);
+ if(guide.open)return;
+ const expanded=detail.classList.contains('expanded');
+ if(!expanded&&(id!==work[active].id||amount>.005&&amount<.995))goTo(id);
+ const previousStep=Studio?.states[id]??0,previousSlide=Studio?.slide;
+ const originalY=detail.scrollTop;
+ const restore=()=>{
+  if(Studio){
+   if(id==='display')Studio.move(previousSlide);
+   Studio.setStep(id,previousStep);
+   modelUI(id);
+  }
+  detail.scrollTop=originalY;
+  studyBtn.focus({preventScroll:true})
+ };
+ guide.addEventListener('close',restore,{once:true});
  const [title,...steps]=studies[id];
  guide.innerHTML='<div class="study-head"><h2 id="decision-name">'+esc(t(title))+'</h2><button class="dismiss" aria-label="'+t('닫기|Close')+'">×</button></div><div class="study-steps"></div><canvas class="study-preview" aria-hidden="true"></canvas><div class="study-body" aria-live="polite"></div><div class="study-nav"><span></span><button></button></div>';
  const bar=guide.querySelector('.study-steps'),close=guide.querySelector('.dismiss'),next=guide.querySelector('.study-nav button');
- close.onclick=()=>guide.close();
+ let closing=false;
+ const dismiss=()=>{
+  if(closing)return;
+  closing=true;
+  if(reduce.matches){guide.close();return}
+  guide.classList.add('exiting');
+  const finish=()=>{guide.classList.remove('exiting');guide.close()};
+  guide.animate([{transform:'none',opacity:1},{transform:'translateY(8px) scale(.986)',opacity:0}],
+    {duration:150,easing:'ease-in',fill:'forwards'}).finished.then(finish,finish)
+ };
+ close.onclick=dismiss;
+ guide.oncancel=e=>{e.preventDefault();dismiss()};
+ guide.onclick=e=>{if(e.target===guide){
+  const r=guide.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismiss()
+ }};
+ let lastStep=-1;
  const set=i=>{
   const [name,description]=steps[i];
+  const previous=lastStep;lastStep=i;
   Array.from(bar.children).forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));
   guide.querySelector('.study-body').innerHTML='<h3>'+esc(t(name))+'</h3><p>'+esc(t(description))+'</p>';
+  if(previous!==-1&&previous!==i&&!reduce.matches)guide.querySelector('.study-body p').animate(
+   [{opacity:.15,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:210,easing:'ease-out'});
   const info=guide.querySelector('.study-nav span');
   info.textContent=(i+1)+' / '+steps.length;
   next.textContent=i===steps.length-1?t('돌아가기|Done'):t('다음 →|Next →');
-  next.onclick=()=>i===steps.length-1?guide.close():set(i+1);
+  next.onclick=()=>i===steps.length-1?dismiss():set(i+1);
   if(Studio){
    if(id==='display'){Studio.move([-.74,.68,0][i]);Studio.setStep(id,i===1?1:0)}
    else Studio.setStep(id,id==='views'?Number(i>1):Number(i===steps.length-1));
@@ -1038,7 +1138,10 @@ function openStudy(id){
   }
  };
  steps.forEach(([name],i)=>{const b=document.createElement('button');b.textContent=t(name);b.onclick=()=>set(i);bar.append(b)});
- set(0);guide.showModal();mirrorStudy()
+ guide.getAnimations().forEach(a=>a.cancel());
+ set(0);guide.showModal();paint();
+ if(!reduce.matches)guide.animate([{opacity:0,transform:'translateY(13px) scale(.97)'},{opacity:1,transform:'none'}],
+  {duration:255,easing:'cubic-bezier(.2,.75,.23,1)'})
 }
 const jump=document.createElement('section');
 jump.className='highlights';
@@ -1064,7 +1167,8 @@ window.addEventListener('load',()=>requestAnimationFrame(restoreEntry));
 window.addEventListener('hashchange',()=>{const i=byId(location.hash.slice(1));entryHash='';if(i>=0)choose(i,false)});
 language();document.fonts.ready.then(()=>requestAnimationFrame(()=>{
  layout();syncScroll();
- restoreEntry()
+ restoreEntry();
+ if(firstTrace){firstTrace=false;revealHistory()}
 }));
 function prepare(deadline){
  const next=work.find(w=>!cache.has(w.id));if(!next)return;
