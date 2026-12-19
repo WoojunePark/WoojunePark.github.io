@@ -222,15 +222,53 @@ function metrics(){
  pixels=buf.createImageData(raster.width,raster.height);bits=new Uint32Array(pixels.data.buffer);
  ctx.setTransform(D,0,0,D,0,0)
 }
-function status(){
- const w=work[active];
- $('.hint span').textContent=t('드래그로 회전|Drag to rotate');
- modelUI(w.id)
+function status(){modelUI(work[active].id)}
+// The idle camera lives after shape sampling. Never bake a clock into the reversible morph.
+const orbit={time:0,last:0,frame:0,visible:false,manual:false};
+function scheduleOrbit(){
+ const ready=shape&&orbit.visible&&!document.hidden&&!guide.open&&!reduce.matches&&
+  !orbit.manual&&(amount===0||amount===1);
+ if(!ready){
+  if(orbit.frame)cancelAnimationFrame(orbit.frame);
+  orbit.frame=orbit.last=0;
+ }else if(!orbit.frame)orbit.frame=requestAnimationFrame(advanceOrbit)
 }
+function advanceOrbit(now){
+ orbit.frame=0;
+ if(!orbit.last)orbit.last=now;
+ const dt=now-orbit.last;
+ // Limit idle CPU work. Scrolling and pointer input still paint at native cadence.
+ if(dt>=30){
+  orbit.last=now;
+  orbit.time+=Math.min(dt,80);
+  const phase=TAU*orbit.time/9200;
+  const ramp=ease(limit(orbit.time/720));
+  turn=.203*sin(phase)*ramp;
+  pitch=.043*sin(2*phase)*ramp;
+  paint()
+ }
+ scheduleOrbit()
+}
+function takeCamera(){
+ if(orbit.manual)return;
+ if(inTV())Studio.move(Studio.slide-turn*1.65);
+ orbit.manual=true;
+ scheduleOrbit()
+}
+new IntersectionObserver(([entry])=>{
+ orbit.visible=entry.isIntersecting;scheduleOrbit()
+}).observe(canvas);
+document.addEventListener('visibilitychange',scheduleOrbit);
 function updateCloud(left,right,t){
  aShape=getShape(work[left].id);bShape=getShape(work[right].id);amount=t;
  shape=t<.5?aShape:bShape;
- if(shownId!==shape.id){shownId=shape.id;status()}
+ if(shownId!==shape.id){
+  shownId=shape.id;
+  turn=pitch=orbit.time=orbit.last=0;
+  orbit.manual=false;holding=null;
+  status()
+ }
+ scheduleOrbit();
  const alpha=limit(1-min(t,1-t)*4);
  $('.model-tools').style.opacity=String(alpha);
  $('.stage .actions').style.opacity=String(alpha);
@@ -259,13 +297,19 @@ const ink=0x201102,blueInk=0xff5300,mist=0xc99767;
 function paint(){
  if(drawPending)cancelAnimationFrame(drawPending);
  drawPending=0;metrics();if(!W||!H||!shape)return;
- const t=amount,u=1-t,blend=4*t*u,slide=Studio?.slide||0,values=Studio?.values||{};
+ const t=amount,u=1-t,blend=4*t*u,values=Studio?.values||{};
  const weight=id=>(aShape.id===id?u:0)+(bShape.id===id?t:0);
  const tv=weight('display'),hand=weight('robot'),view=weight('views'),agent=weight('agent'),mesh=weight('mesh');
  const aligned=values.robot??1,screen=values.display||0,zoom=1+.24*view*(values.views||0);
  const sparse=agent*(values.agent||0)+mesh*(values.mesh||0);
  const room=weight('scene')*(1-(values.scene||0))+weight('ar')*(values.ar||0);
- const a=turn*(1-tv-hand)-tv*slide*.37*(1-screen),b=pitch*(1-tv-hand),ca=cos(a),sa=sin(a),ct=cos(b),st=sin(b);
+ // Fade the camera out before the midpoint, where the next model takes over.
+ const gain=1-ease(limit(min(t,u)*2));
+ const yaw=turn*gain,tiltAngle=pitch*gain;
+ const slide=limit((Studio?.slide||0)-(orbit.manual?0:yaw*1.65),-1,1);
+ const a=yaw*(1-tv)-tv*slide*.37*(1-screen),b=tiltAngle*(1-tv);
+ const ca=cos(a),sa=sin(a),ct=cos(b),st=sin(b);
+ const reveal=limit((abs(yaw)+abs(tiltAngle))*(1-hand-tv)*1.6);
  const scale=zoom*S*(.92+.132*hand-.096*tv+.118*screen*tv-.125*weight('cloth')-.16*blend),cx=W*.5,cy=(H-25)*(.499-.065*hand-.034*tv-.036*weight("cloth")+.046*weight("mosaic"));
  bits.fill(0);depth.fill(-10);
  const unit=limit(S/125,.645,1.19),size=unit*D,flow=blend*blend;
@@ -310,7 +354,7 @@ function paint(){
   const cover=limit((depth[(y*.5|0)*cols+(x*.5|0)]-d-.035)*8);
   const hue=(hand>.01&&noise[l+2]<(.25-.22*aligned)*hand)||shade===2||shade===3||noise[l+2]<.019+.19*blend;
   const surface=aShape.hidden?.[i]?u:0,occ=surface+(bShape.hidden?.[i]?t:0);
-  const visibility=1-occ*.97*(1-blend)*(1-limit((Math.abs(turn)+Math.abs(pitch))*(1-hand-tv)*1.6));
+  const visibility=1-occ*.97*(1-blend)*(1-reveal);
   const intensity=shade===5?.24:shade===3?.52:shade===1?.96:shade===4?.73:.535;
   const alpha=limit((intensity+.47*light+.136*hand+.04*d)*(.875+noise[l+4]*.25),.09,.99);
   const radius=(.455+.16*hand+.135*noise[l]+.05*d+.04*hue+.24*sparse)*size;
@@ -318,22 +362,37 @@ function paint(){
  }
  buf.putImageData(pixels,0,0);ctx.clearRect(0,0,W,H);ctx.drawImage(raster,0,0,W,H);mirrorStudy()
 }
-function rotate(a,b){turn=a;pitch=limit(b,-1.12,1.12);requestPaint()}
 const inTV=()=>Studio&&shownId==='display';
 const inHead=()=>Studio&&shownId==='robot';
-function pointAt(e){
- const r=canvas.getBoundingClientRect();
- return (e.clientX-r.left)/r.width*2-1
+function rotate(a,b){
+ turn=inHead()?limit(a,-.4,.4):a;
+ pitch=inHead()?limit(b,-.19,.19):limit(b,-1.12,1.12);
+ requestPaint()
 }
-canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);holding=[e.clientX,e.clientY,turn,pitch];if(inTV())Studio.move(pointAt(e)*1.75)};
+canvas.onpointerdown=e=>{
+ canvas.setPointerCapture(e.pointerId);
+ holding={x:e.clientX,y:e.clientY,dragging:false}
+};
 canvas.onpointermove=e=>{
- if(inTV()&&(holding||e.pointerType==='mouse'))Studio.move(pointAt(e)*1.75);
- else if(holding&&!inHead())rotate(holding[2]+(e.clientX-holding[0])*.011,holding[3]+(e.clientY-holding[1])*.008)
+ if(holding){
+  const dx=e.clientX-holding.x,dy=e.clientY-holding.y;
+  if(!holding.dragging){
+   if(dx*dx+dy*dy<9||e.pointerType==='touch'&&abs(dy)>abs(dx))return;
+   takeCamera();
+   Object.assign(holding,{dragging:true,turn,pitch,slide:Studio?.slide})
+  }
+  if(inTV())Studio.move(holding.slide+dx*3.5/W);
+  else rotate(holding.turn+dx*.011,holding.pitch+dy*.008)
+ }else if(inTV()&&e.pointerType==='mouse'&&(e.movementX||e.movementY)){
+  takeCamera();
+  Studio.move(((e.clientX-canvas.getBoundingClientRect().left)/W*2-1)*1.75)
+ }
 };
 canvas.onlostpointercapture=()=>holding=null;
 canvas.onkeydown=e=>{
  if(!e.key.startsWith('Arrow'))return;
  e.preventDefault();
+ takeCamera();
  const dir=e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:1;
  if(inTV())Studio.move(Studio.slide+dir*.16);
  else if(inHead()){Studio.setStep('robot',Number(dir>0));modelUI('robot')}
@@ -726,12 +785,13 @@ function svg(parent,name,attrs){
 }
 // Keep the paper glyph inside one pin so it follows both copies of a reconnecting graph.
 function markPaper(pin,small){
- const size=small?16:20,offset=small?17:26;
- const mark=svg(pin,'g',{class:'paper-mark',transform:'translate('+offset+' 0) scale('+(size/16)+') translate(-8 -8)'});
- svg(mark,'rect',{x:0,y:0,width:16,height:16,rx:3,fill:'white'});
- svg(mark,'polygon',{points:'3,1.5 9,1.5 13,5.5 13,14.5 3,14.5'});
- svg(mark,'polyline',{points:'9,1.5 9,5.5 13,5.5'});
- for(const y of [9,11.5])svg(mark,'line',{x1:5.5,y1:y,x2:y===9?10.5:9,y2:y})
+ const size=small?20:24,offset=small?20:29;
+ const mark=svg(pin,'g',{class:'paper-mark',transform:'translate('+offset+' 0) scale('+(size/20)+') translate(-10 -10)'});
+ svg(mark,'rect',{x:0,y:-1,width:20,height:22,rx:4,fill:'white'});
+ svg(mark,'polygon',{class:'page',points:'2,1 12,1 18,7 18,19 2,19'});
+ svg(mark,'polygon',{fill:'#bbc1cd',points:'12,1 12,7 18,7'});
+ svg(mark,'polygon',{class:'ribbon',points:'5,0 9,0 9,8 7,6.4 5,8'});
+ for(const y of [11,14.5])svg(mark,'line',{x1:5,y1:y,x2:y===11?15:12,y2:y,stroke:'white','stroke-width':1.5})
 }
 function buildGraph(){
  graph.replaceChildren();pins=[];routes=[];
@@ -1053,7 +1113,7 @@ const topTools=document.createElement('div'),studyBtn=document.createElement('bu
 topTools.className='model-tools';studyBtn.className='study-open';$('.stage').append(topTools);$('.actions').append(studyBtn);
 const guide=document.createElement('dialog');guide.className='study-dialog';guide.setAttribute('aria-labelledby','decision-name');document.body.append(guide);
 function modelUI(id){
- const meta=Studio?.meta[id],hint=$('.hint span');
+ const meta=Studio?.meta[id];
  topTools.replaceChildren();topTools.hidden=!meta&&!Studio?.names[id];
  if(!topTools.hidden){
 
@@ -1067,13 +1127,12 @@ function modelUI(id){
    topTools.append(toggle)
   }
  }
- const label=id==='display'?'좌우로 시점 이동|Move side to side':id==='robot'?'양팔의 윤곽 비교|Compare arm contours':null;
- if(label)hint.textContent=t(label);
- $('.hint svg').style.display=label?'none':'';$('.hint').hidden=!!meta;
+ const label=id==='display'?'좌우로 시점 이동|Move side to side':
+  id==='robot'?'화살표 키로 보정 전후 비교|Use arrow keys to compare calibration':'화살표 키로 회전|Use arrow keys to rotate';
  studyBtn.hidden=!studies[id];
  studyBtn.textContent=t(id==='display'?'작동 원리 ↗|How it works ↗':id==='agent'?'실행 과정 ↗|Walkthrough ↗':'판단 과정 ↗|Decisions ↗');
  studyBtn.onclick=()=>openStudy(id);
- canvas.setAttribute('aria-label',t(work[byId(id)].heading)+' · '+hint.textContent)
+ canvas.setAttribute('aria-label',t(work[byId(id)].heading)+' · '+t(label))
 }
 function mirrorStudy(){
  if(!guide.open)return;
@@ -1097,7 +1156,7 @@ function openStudy(id){
    modelUI(id);
   }
   detail.scrollTop=originalY;
-  studyBtn.focus({preventScroll:true})
+  studyBtn.focus({preventScroll:true});scheduleOrbit()
  };
  guide.addEventListener('close',restore,{once:true});
  const [title,...steps]=studies[id];
@@ -1139,7 +1198,7 @@ function openStudy(id){
  };
  steps.forEach(([name],i)=>{const b=document.createElement('button');b.textContent=t(name);b.onclick=()=>set(i);bar.append(b)});
  guide.getAnimations().forEach(a=>a.cancel());
- set(0);guide.showModal();paint();
+ set(0);guide.showModal();scheduleOrbit();paint();
  if(!reduce.matches)guide.animate([{opacity:0,transform:'translateY(13px) scale(.97)'},{opacity:1,transform:'none'}],
   {duration:255,easing:'cubic-bezier(.2,.75,.23,1)'})
 }
