@@ -182,8 +182,15 @@ h3{font-size:clamp(23px,1.9vw,29px);line-height:1.25}
  .actions{left:12px;right:12px;bottom:6px}
  .mode{font-size:11px;padding:6px 8px}
  #read{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:12px 5px;width:100%;font-size:16px;font-weight:650;min-height:52px}
- #read svg{flex:none;color:#125ac6;transition:transform .2s}
- #read[aria-expanded=true] svg{transform:rotate(45deg)}
+ #read .read-action{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:none;min-width:66px;height:32px;padding:0 12px;border-radius:18px;background:#1d2025;color:white;font-size:13px;line-height:1;font-weight:620;letter-spacing:-.012em;transition:background .2s,color .2s}
+ #read:lang(en) .read-action{min-width:82px}
+ #read .read-action svg{transition:transform .22s}
+ #read[aria-expanded=true] .read-action{background:#edf0f4;color:#222831}
+ #read[aria-expanded=true] svg{transform:rotate(180deg)}
+ #read:active .read-action{opacity:.78}
+ #read:focus-visible{outline:none}
+ #read:focus-visible .read-action{outline:2px solid #1766d8;outline-offset:3px}
+ [data-motion=off] #read .read-action,[data-motion=off] #read .read-action svg{transition:none}
  #copy,.connected{display:none}
  #detail.expanded #copy,#detail.expanded .connected{display:block}
  #detail.expanded{max-height:calc(100dvh - var(--nav));overflow:auto;overscroll-behavior:contain;margin-bottom:var(--lift,0px)}
@@ -329,7 +336,6 @@ h3{font-weight:680;letter-spacing:-.026em}
 @media(min-width:901px) and (max-width:1100px){.commit .tag{font-size:12px;padding:4px 7px}.commit .stack{gap:4px}}
 @media(max-width:900px){
  #read{min-height:54px;height:54px;line-height:1.2}
- #read span{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2}
  .commit{padding:14px 3px 14px 9px}
  .commit .tag{font-size:12px;padding:4px 8px}
 }
@@ -372,8 +378,8 @@ h3{font-weight:680;letter-spacing:-.026em}
 .story .topics{flex-wrap:wrap}
 .story .connected{gap:4px 13px}
 .story .stack{gap:6px}
-#read>span{position:relative;flex:1;height:46px;display:block;overflow:hidden}
-#read>span>b{position:absolute;inset:0;display:flex;align-items:center;text-align:left;font-weight:640}
+#read .read-title{position:relative;flex:1;min-width:0;height:46px;overflow:hidden}
+#read .read-title>b{position:absolute;inset:0;margin-block:auto;height:fit-content;font-weight:640;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 @media(min-width:901px) and (max-width:1120px){
  :root{--rail:197px}
  .filters button{font-size:11px}
@@ -531,7 +537,10 @@ footer .top{white-space:nowrap}
 .paper-mark .ribbon{fill:#ffbe55}
 #graph .pin .paper-mark{pointer-events:all}
 @media(max-width:1100px){.timeline-toolbar{padding-left:10px;gap:9px}}
-@media(max-width:900px){.timeline-toolbar{padding-left:9px}}
+@media(max-width:900px){
+ .timeline-toolbar{padding-inline:9px 16px}
+ .timeline-toolbar .scope{margin-inline-start:auto}
+}
 @container (max-width:278px){
  .timeline-toolbar .filter-summary{border-radius:12px;line-height:1.2;padding:5px 7px}
  .timeline-toolbar .filter-summary span:first-of-type{display:none}

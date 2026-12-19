@@ -809,6 +809,12 @@ const shade=document.createElement('div');
 shade.className='project-shade';shade.hidden=true;
 document.body.append(shade);
 shade.onclick=()=>read.click();
+const readAction=read.querySelector('.read-action span');
+function labelDetail(){
+ const action=read.getAttribute('aria-expanded')==='true'?t('닫기|Close'):t('상세|Details');
+ readAction.textContent=action;
+ if(active>=0)read.setAttribute('aria-label',t(work[active].heading)+' · '+action)
+}
 function expand(on){
  const opening=on&&mobile.matches&&!detail.classList.contains('expanded');
  if(cardMotion){cardMotion.cancel();cardMotion=null}
@@ -817,6 +823,7 @@ function expand(on){
  detail.style.removeProperty('--sheet-y');
  detail.style.removeProperty('--lift');
  detail.classList.toggle('expanded',on&&mobile.matches);read.setAttribute('aria-expanded',String(on&&mobile.matches));
+ labelDetail();
  if(on&&mobile.matches){
   expandedAt=scrollY;
   copyPanel.style.height='auto';copyPanel.style.removeProperty('--edge');
@@ -911,7 +918,8 @@ let pair='',heights=[],titleShown=-1;
 // The mobile title never rests between two projects. It changes once, at the midpoint.
 function showTitle(i){
  if(titleShown===i)return;
- const slot=read.firstChild,old=slot.lastElementChild,dir=i>titleShown?1:-1,first=titleShown<0;
+ labelDetail();
+ const slot=read.querySelector('.read-title'),old=slot.lastElementChild,dir=i>titleShown?1:-1,first=titleShown<0;
  titleShown=i;
  const next=document.createElement('b');next.textContent=t(work[i].heading);
  if(first||reduce.matches||!old||!next.animate){slot.replaceChildren(next);return}
@@ -947,7 +955,6 @@ function renderText(a,b,fraction){
  place(first,-offset,1-f*f);
  if(second)place(second,h-offset,1-(1-f)*(1-f));
  copyPanel.style.setProperty('--edge',Math.min(24,Math.min(f,1-f)*320)+'px');
- read.setAttribute('aria-label',t(work[active].heading))
 }
 const svgNS='http://www.w3.org/2000/svg';
 function svg(parent,name,attrs){
