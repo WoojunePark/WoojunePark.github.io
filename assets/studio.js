@@ -388,14 +388,15 @@ const meta={
  ar:['','TV 배치|With TV','공간|Room'],
  scene:['','공간|Room','TV 배치|With TV']
 };
-function setStep(id,n){
+function setStep(id,n,duration=520){
  states[id]=n;
  cancelAnimationFrame(animation);
  const from=values[id]||0,start=performance.now();
  Object.assign(values,states);
  const tick=now=>{
-  const a=reduce.matches?1:Math.max(0,Math.min((now-start)/520,1));
+  const a=reduce.matches?1:Math.max(0,Math.min((now-start)/duration,1));
   values[id]=from+(n-from)*a*a*(3-2*a);
+  if(a===1&&id==='robot'&&n===1&&from<1&&!reduce.matches)highlightCorrection();
   requestPaint();if(a<1)animation=requestAnimationFrame(tick)
  };tick(start)
 }

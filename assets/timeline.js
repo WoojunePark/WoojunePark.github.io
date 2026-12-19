@@ -230,9 +230,10 @@ function metrics(){
 }
 function status(){modelUI(work[active].id)}
 // The idle camera lives after shape sampling. Never bake a clock into the reversible morph.
+let peek=null,pausePose=false,resumePose,showcase=0,demonstrated=false;
 const orbit={time:0,last:0,frame:0,visible:false,manual:false};
 function scheduleOrbit(){
- const ready=shape&&orbit.visible&&!document.hidden&&!guide.open&&!reduce.matches&&
+ const ready=shape&&!pausePose&&orbit.visible&&!document.hidden&&!guide.open&&!reduce.matches&&
   !orbit.manual&&(amount===0||amount===1);
  if(!ready){
   if(orbit.frame)cancelAnimationFrame(orbit.frame);
@@ -262,7 +263,7 @@ function takeCamera(){
  scheduleOrbit()
 }
 new IntersectionObserver(([entry])=>{
- orbit.visible=entry.isIntersecting;scheduleOrbit()
+ orbit.visible=entry.isIntersecting;scheduleOrbit();cueCompare()
 }).observe(canvas);
 document.addEventListener('visibilitychange',scheduleOrbit);
 // An intermediate cloud has its own drag pose, independent of both endpoint cameras.
@@ -280,6 +281,7 @@ function startInspection(){
  inspection={anchor:amount,yaw,tilt}
 }
 function updateCloud(left,right,t){
+ if(t>0&&t<1||work[t<.5?left:right].id!=='robot')leaveCompare();
  if(inspection&&(!t||t===1||aShape.id!==work[left].id||bShape.id!==work[right].id))inspection=null;
  aShape=getShape(work[left].id);bShape=getShape(work[right].id);amount=t;
  shape=t<.5?aShape:bShape;
@@ -289,7 +291,7 @@ function updateCloud(left,right,t){
   orbit.manual=false;holding=null;
   status()
  }
- scheduleOrbit();
+ scheduleOrbit();cueCompare();
  const alpha=limit(1-min(t,1-t)*4);
  $('.model-tools').style.opacity=String(alpha);
  $('.stage .actions').style.opacity=String(alpha);
@@ -315,6 +317,15 @@ function splat(x,y,r,alpha,col){
 // Cobalt at the tips, graphite towards the body, with a smooth transition at the wrist.
 const tones=Array.from({length:101},(_,i)=>(32+Math.round(219*i/100))<<16|(17+Math.round(54*i/100))<<8|2+Math.round(4*i/100));
 const ink=0x201102,blueInk=0xff5300,mist=0xc99767;
+// Keep the original shaded point colour underneath the temporary error / correction overlay.
+let correctedAt=-Infinity;
+function highlightCorrection(){
+ if(inHead()&&!between())correctedAt=performance.now()
+}
+function mixPoint(a,b,t){
+ const channel=shift=>Math.round(((a>>shift)&255)*(1-t)+((b>>shift)&255)*t);
+ return channel(0)|(channel(8)<<8)|(channel(16)<<16)
+}
 function paint(){
  if(drawPending)cancelAnimationFrame(drawPending);
  drawPending=0;metrics();if(!W||!H||!shape)return;
@@ -322,6 +333,10 @@ function paint(){
  const weight=id=>(aShape.id===id?u:0)+(bShape.id===id?t:0);
  const tv=weight('display'),hand=weight('robot'),view=weight('views'),agent=weight('agent'),mesh=weight('mesh');
  const aligned=values.robot??1,screen=values.display||0,zoom=1+.24*view*(values.views||0);
+ const age=performance.now()-correctedAt;
+ const pulse=hand===1&&!reduce.matches&&age<1700;
+ const green=pulse?ease(limit(age/140))*(1-ease(limit((age-550)/1150)))*aligned:0;
+ const red=hand?ease(limit((1-aligned)*1.4))*hand:0;
  const sparse=agent*(values.agent||0)+mesh*(values.mesh||0);
  const room=weight('scene')*(1-(values.scene||0))+weight('ar')*(values.ar||0);
  // Fade the camera out before the midpoint, where the next model takes over.
@@ -380,9 +395,18 @@ function paint(){
   const intensity=shade===5?.24:shade===3?.52:shade===1?.96:shade===4?.73:.535;
   const alpha=limit((intensity+.47*light+.136*hand+.04*d)*(.875+noise[l+4]*.25),.09,.99);
   const radius=(.455+.16*hand+.135*noise[l]+.05*d+.04*hue+.24*sparse)*size;
-  splat(x*D,y*D,radius,alpha*f*visibility*(1-cover*.46)*(1-.21*blend),hue?blueInk:shade===5?mist:hand?tones[Math.floor(100*hand*ease(limit((cy-y)/scale*1.45+.095)))]:ink)
+  let col=hue?blueInk:shade===5?mist:hand?tones[Math.floor(100*hand*ease(limit((cy-y)/scale*1.45+.095)))]:ink;
+  let boost=1;
+  if(hand&&noise[l+2]<.25&&f>.57&&(green||red)){
+   if(green)col=mixPoint(col,0x69ae00,green);
+   if(red)col=mixPoint(col,0x3737e5,red);
+   boost+=.66*max(green,red)
+  }
+  splat(x*D,y*D,radius*boost,min(1,alpha*f*visibility*(1-cover*.46)*(1-.21*blend)*boost),col)
  }
- buf.putImageData(pixels,0,0);ctx.clearRect(0,0,W,H);ctx.drawImage(raster,0,0,W,H);mirrorStudy()
+ buf.putImageData(pixels,0,0);ctx.clearRect(0,0,W,H);ctx.drawImage(raster,0,0,W,H);mirrorStudy();
+ // Continue fading even when a drag has stopped the idle camera.
+ if(pulse)requestPaint()
 }
 const inTV=()=>Studio&&shownId==='display';
 const inHead=()=>Studio&&shownId==='robot';
@@ -391,13 +415,77 @@ function rotate(a,b){
  pitch=inHead()?limit(b,-.19,.19):limit(b,-1.12,1.12);
  requestPaint()
 }
+const canCompare=()=>!!inHead()&&!between()&&!guide.open;
+function freezePose(){
+ clearTimeout(resumePose);pausePose=true;scheduleOrbit()
+}
+function freePose(delay=0){
+ clearTimeout(resumePose);
+ const release=()=>{pausePose=false;scheduleOrbit()};
+ if(delay)resumePose=setTimeout(release,delay);else release()
+}
+function updateReadout(){
+ const chip=topTools.querySelector('.compare-state');if(!chip)return;
+ const after=Studio.states.robot;
+ chip.setAttribute('aria-pressed',String(!!after));
+ chip.setAttribute('aria-label',t('카메라 보정 적용|Apply camera calibration'));
+ chip.querySelector('b').textContent=t(after?'보정 후|After':'보정 전|Before');
+ chip.querySelector('span').textContent=t(after?'오차 5px 미만|Error < 5px':'오차 20px 초과|Error > 20px');
+}
+function changeView(value,duration=320){
+ Studio.setStep('robot',value,duration);updateReadout()
+}
+function stopCue(){
+ if(!showcase)return;
+ clearTimeout(showcase);showcase=0;
+ changeView(1,180);freePose()
+}
+function cueCompare(){
+ if(!canCompare()||demonstrated||!orbit.visible||reduce.matches||document.hidden||holding||orbit.manual)return;
+ demonstrated=true;freezePose();
+ changeView(0,1);
+ showcase=setTimeout(()=>{
+  if(!canCompare()){stopCue();return}
+  changeView(1,820);
+  showcase=setTimeout(()=>{showcase=0;freePose()},1380)
+ },1280)
+}
+function leaveCompare(){
+ correctedAt=-Infinity;
+ stopCue();
+ if(peek)finishPeek(false)
+}
+function takeOver(){
+ if(showcase){clearTimeout(showcase);showcase=0}
+ demonstrated=true;freezePose()
+}
+function toggleCompare(){
+ takeOver();changeView(1-Studio.states.robot);freePose(650)
+}
+function finishPeek(tap){
+ if(!peek)return;
+ const {timer,preview,original}=peek;peek=null;clearTimeout(timer);
+ if(preview)changeView(original,260);
+ else if(tap)changeView(1-original);
+ freePose(430)
+}
+canvas.oncontextmenu=e=>{if(canCompare())e.preventDefault()};
 canvas.onpointerdown=e=>{
+ if(!e.isPrimary||e.button!==0)return;
+ if(canCompare()){
+  takeOver();
+  peek={original:Studio.states.robot,preview:false,timer:setTimeout(()=>{
+   peek.preview=true;changeView(1-peek.original,220)
+  },240)}
+ }
  canvas.setPointerCapture(e.pointerId);
- holding={x:e.clientX,y:e.clientY,dragging:false}
+ holding={id:e.pointerId,x:e.clientX,y:e.clientY,dragging:false}
 };
 canvas.onpointermove=e=>{
  if(holding){
+  if(holding.id!==e.pointerId)return;
   const dx=e.clientX-holding.x,dy=e.clientY-holding.y;
+  if(peek&&!peek.preview&&dx*dx+dy*dy>(e.pointerType==='touch'?64:9))finishPeek(false);
   if(!holding.dragging){
    // Ignore small sideways drift while a finger starts a vertical scroll.
    if(e.pointerType==='touch'?abs(dx)<10||abs(dy)>abs(dx):dx*dx+dy*dy<9)return;
@@ -420,8 +508,12 @@ canvas.onpointermove=e=>{
   Studio.move(((e.clientX-canvas.getBoundingClientRect().left)/W*2-1)*1.75)
  }
 };
-canvas.onlostpointercapture=()=>holding=null;
+canvas.onpointerup=e=>{if(holding?.id===e.pointerId)finishPeek(!holding.dragging)};
+canvas.onpointercancel=()=>finishPeek(false);
+canvas.onlostpointercapture=()=>{finishPeek(false);holding=null};
+window.addEventListener('blur',()=>finishPeek(false));
 canvas.onkeydown=e=>{
+ if(canCompare()&&(e.key==='Enter'||e.key===' ')){e.preventDefault();if(!e.repeat)toggleCompare();return}
  if(!e.key.startsWith('Arrow'))return;
  e.preventDefault();
  if(between()){
@@ -433,7 +525,6 @@ canvas.onkeydown=e=>{
  takeCamera();
  const dir=e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:1;
  if(inTV())Studio.move(Studio.slide+dir*.16);
- else if(inHead()){Studio.setStep('robot',Number(dir>0));modelUI('robot')}
  else rotate(turn+(e.key==='ArrowLeft'?-.22:e.key==='ArrowRight'?.22:0),pitch+(e.key==='ArrowUp'?-.14:e.key==='ArrowDown'?.14:0))
 };
 
@@ -1221,7 +1312,12 @@ function modelUI(id){
  topTools.replaceChildren();topTools.hidden=!meta&&!Studio?.names[id];
  if(!topTools.hidden){
 
-  if(meta){
+  if(id==='robot'){
+   const chip=document.createElement('button');chip.className='compare-state';
+   chip.innerHTML='<i aria-hidden="true"></i><b></b><span></span><svg aria-hidden="true" viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h13l-3-3M16 12H3l3 3"/></svg>';
+   chip.title=t('탭하여 전환 · 길게 눌러 비교|Tap to switch · Hold to compare');
+   chip.onclick=toggleCompare;topTools.append(chip);updateReadout()
+  }else if(meta){
    const toggle=document.createElement('div');toggle.className='model-toggle';
    for(let j=0;j<2;j++){
     const b=document.createElement('button');b.textContent=t(meta[j+1]);b.setAttribute('aria-pressed',String(j===(Studio.states[id]||0)));
@@ -1232,7 +1328,7 @@ function modelUI(id){
   }
  }
  const label=id==='display'?'좌우로 시점 이동|Move side to side':
-  id==='robot'?'화살표 키로 보정 전후 비교|Use arrow keys to compare calibration':'화살표 키로 회전|Use arrow keys to rotate';
+  id==='robot'?'탭하여 보정 전후 비교, 화살표 키로 회전|Tap to compare calibration. Arrow keys rotate, space switches views':'화살표 키로 회전|Use arrow keys to rotate';
  studyBtn.hidden=!studies[id];
  studyBtn.textContent=t(id==='display'?'작동 원리 ↗|How it works ↗':id==='agent'?'실행 과정 ↗|Walkthrough ↗':'판단 과정 ↗|Decisions ↗');
  studyBtn.onclick=()=>openStudy(id);
@@ -1249,6 +1345,7 @@ function mirrorStudy(){
 }
 function openStudy(id){
  if(guide.open)return;
+ leaveCompare();
  const expanded=detail.classList.contains('expanded');
  if(!expanded&&(id!==work[active].id||amount>.005&&amount<.995))goTo(id);
  const previousStep=Studio?.states[id]??0,previousSlide=Studio?.slide;
