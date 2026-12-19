@@ -3,7 +3,7 @@
 const ProjectScenes=(()=>{
 const {sin,cos,sqrt,abs,max,min,PI,hypot}=Math,T=2*PI;
 const labels={
- views:['위도·경도|Lat / long','균일 각도|Equal angles','피보나치|Fibonacci','조작부 집중|Panel focus'],
+ views:['위도·경도|Lat / long','균일 각도|Equal angles','외곽 메시|Outer mesh','조작부 집중|Panel focus'],
  nexa:['COLMAP','RGB · 희소|RGB · sparse','RGB + Depth','밀집 복원|Dense cloud'],
  scene:['구매 기록|Purchase','가상 예시|Example','로봇 작업|Robot task','가상 예시|Example'],
  display:['고정 시점|Fixed','정면|Front','시점 추적|Tracked','좌우로 이동|Move sideways'],
@@ -49,7 +49,21 @@ function pen(ctx,project,scale,alpha,translate){
   const s=translate(str);
   ctx.strokeStyle='#ffffffef';ctx.lineWidth=3;ctx.strokeText(s,x,y);ctx.fillStyle=color;ctx.fillText(s,x,y)
  }
- return {line,label,fill:(p,c,o)=>line(p,c,o,1,false,true)}
+ function inset(){
+  const [x,y]=project(0,0,0);
+  return pen(ctx,(u,v)=>[x+(u+.59)*scale,y-v*scale],scale,alpha,translate)
+ }
+ function link(p,[u,v],color){
+  const [x,y]=project(0,0,0);
+  ctx.globalAlpha=alpha*.78;ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=1;ctx.setLineDash([3,3]);
+  ctx.moveTo(...project(...p));ctx.lineTo(x+(u+.59)*scale,y-v*scale);ctx.stroke()
+ }
+ function segments(edges,color,opacity,width){
+  ctx.globalAlpha=alpha*opacity;ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash([]);
+  for(const [a,b] of edges){ctx.moveTo(...project(...a));ctx.lineTo(...project(...b))}
+  ctx.stroke()
+ }
+ return {link,inset,line,label,segments,fill:(p,c,o)=>line(p,c,o,1,false,true)}
 }
 function build(id,N){
  if(!labels[id]||!Studio)return null;
@@ -143,81 +157,232 @@ function lens({fill,line},p,target,r,color,opacity=1){
   fill(ring,color,opacity);line(ring,z===1.22?'white':color,opacity,.7)
  }
 }
-function sphere(i,n,grid){
- const y=grid?cos(PI*(Math.floor(i/8)+.5)/(n/8)):1-2*(i+.5)/n;
- const a=grid?T*(i%8)/8+.23:i*2.3999632,k=sqrt(1-y*y);
- return [k*sin(a),y,k*cos(a)]
+// One shared illustrative rig. Cast a sparse grid from each side of the appliance.
+// The final camera budget stays fixed, including the close-ups.
+let washerRig;
+function captureRig(){
+ const V=THREE.Vector3,rays=[],radius=.365,count=40;
+ const extents=[.56,.795,.49],samples=[4,5,4];
+ for(let axis=0;axis<3;axis++)for(const side of [-1,1]){
+  const u=(axis+1)%3,v=(axis+2)%3;
+  for(let i=0;i<samples[u];i++)for(let j=0;j<samples[v];j++){
+   const origin=new V().setComponent(axis,side*1.42);
+   origin.setComponent(u,extents[u]*(2*i/(samples[u]-1)-1));
+   origin.setComponent(v,extents[v]*(2*j/(samples[v]-1)-1));
+   rays.push({origin,direction:new V().setComponent(axis,-side)})
+  }
+ }
+ const hits=Studio.rayHits('washer',rays);
+ // For this star-shaped example the furthest exit along each radial line
+ // traces the outside of the sphere union, discarding interior intersections.
+ function outer(d){
+  let exit=0;
+  for(const {point} of hits){
+   const b=d.dot(point),disc=b*b+radius*radius-point.lengthSq();
+   if(disc>=0)exit=max(exit,b+sqrt(disc))
+  }
+  return d.multiplyScalar(exit)
+ }
+ // Weld the subdivided icosahedron before displacing it, so the approximation
+ // has a closed triangle surface and each edge has two adjacent faces.
+ const topology=new THREE.IcosahedronGeometry(1,6),attr=topology.attributes.position;
+ const vertices=[],faces=[],indices=new Map(),edges=new Map();
+ function vertex(i){
+  const d=new V().fromBufferAttribute(attr,i).normalize();
+  const key=d.toArray().map(v=>Math.round(v*1e5)).join(',');
+  if(!indices.has(key))indices.set(key,vertices.push(outer(d))-1);
+  return indices.get(key)
+ }
+ for(let i=0;i<attr.count;i+=3){
+  const ids=[vertex(i),vertex(i+1),vertex(i+2)];
+  const tri=new THREE.Triangle(...ids.map(j=>vertices[j]));
+  const face={tri,center:tri.getMidpoint(new V()),area:tri.getArea(),index:faces.length};
+  faces.push(face);
+  ids.forEach((a,k)=>{
+   const b=ids[(k+1)%3],key=min(a,b)*attr.count+max(a,b);
+   if(!edges.has(key))edges.set(key,{a,b,left:face.index});
+   else edges.get(key).right=face.index
+  })
+ }
+ topology.dispose();
+ // Start with Fibonacci directions. Relax against actual triangle areas and
+ // project each centroid back onto the mesh, including the final panel sites.
+ function closest(p){
+  const q=new V(),best=new V();let dist=Infinity;
+  for(const {tri} of faces){
+   tri.closestPointToPoint(p,q);
+   const d=p.distanceToSquared(q);
+   if(d<dist){dist=d;best.copy(q)}
+  }
+  return best
+ }
+ const sites=Array.from({length:count},(_,i)=>{
+  const y=1-2*(i+.5)/count,a=i*2.3999632,k=sqrt(1-y*y);
+  return closest(outer(new V(k*sin(a),y,k*cos(a))))
+ });
+ for(let step=0;step<5;step++){
+  const sums=sites.map(()=>new V()),weights=sites.map(()=>0);
+  for(const {center,area} of faces){
+   let winner=0,best=Infinity;
+   for(let i=0;i<count;i++){
+    const d=center.distanceToSquared(sites[i]);
+    if(d<best){best=d;winner=i}
+   }
+   sums[winner].addScaledVector(center,area);weights[winner]+=area
+  }
+  for(let i=0;i<count;i++)if(weights[i])sites[i]=closest(sums[i].divideScalar(weights[i]))
+ }
+ const panel=new V(.24,.69,.65);
+ const slots=sites.map((p,i)=>i).sort((a,b)=>sites[a].distanceToSquared(panel)-sites[b].distanceToSquared(panel));
+ const closeUps=new Map();
+ for(const y of [.55,.88])for(const x of [-.14,.23,.6]){
+  const goal=closest(new V(x,y,1.06));
+  const i=slots.slice(0,6-closeUps.size).sort((a,b)=>goal.distanceToSquared(sites[a])-goal.distanceToSquared(sites[b]))[0];
+  closeUps.set(i,goal);slots.splice(slots.indexOf(i),1)
+ }
+ return {hits,radius,vertices,faces,edges:[...edges.values()],sites,closeUps}
 }
 function capture({dot,draw,rand},focus){
- const origin=focus?[-.52,-.07,0]:[.04,-.06,0],size=focus?.78:1.025;
+ const rig=washerRig??=captureRig();
+ const origin=[0,-.03,0],size=.82;
  const local=p=>shifted(rot(p,-.31,.13),origin,size);
- const cam=p=>shifted(rot(p,focus?.08:-.34,focus?.2:-.07),origin,focus?1.2:1.34);
- const eye=cam(sphere(13,32,false)),axis=origin.map((v,i)=>(v-eye[i])/1.34);
- // Project onto the optical plane first. Restoring depth takes these samples
- // back along the same rays, not along a common world-space Z offset.
+ const cam=p=>shifted(rot(p,.08,.2),origin,1.22);
+ const mesh=rig.vertices.map(v=>local(v.toArray()));
+ const faces=rig.faces.map(({tri})=>{
+  const t=new THREE.Triangle(...[tri.a,tri.b,tri.c].map(v=>new THREE.Vector3(...local(v.toArray()))));
+  return {p:t.a,n:t.getNormal(new THREE.Vector3())}
+ });
+ const hits=rig.hits.map(({origin,point})=>({start:local(origin.toArray()),p:local(point.toArray())}));
+ const n=rig.sites.length;
+ const sites=rig.sites.map((v,i)=>{
+  const hit=rig.hits.reduce((best,h)=>v.distanceToSquared(h.point)<v.distanceToSquared(best.point)?h:best);
+  const end=rig.closeUps.get(i);
+  return {p:local(v.toArray()),target:local(hit.point.toArray()),end:end&&local(end.toArray())}
+ });
+ // Pair each old latitude band with the nearest remaining longitudes.
+ const remaining=focus?sites.slice():[];
+ for(let j=0;remaining.length;j++){
+  const a=PI*(j+.5)/(n/8);
+  remaining.sort((a,b)=>b.p[1]-a.p[1]);
+  const row=remaining.splice(0,8);
+  for(let k=0;k<8;k++){
+   const angle=k*PI/4+.23;
+   const old=cam([sin(a)*sin(angle),cos(a),sin(a)*cos(angle)]);
+   const dist=({p})=>hypot(...p.map((v,i)=>v-old[i]));
+   row.sort((a,b)=>dist(a)-dist(b));row.shift().old=old
+  }
+ }
+ const eye=sites.reduce((a,b)=>b.p[2]>a.p[2]?b:a).p;
+ const axis=origin.map((v,i)=>v-eye[i]),length=hypot(...axis);
  function pixel(p){
-  const depth=(p[0]-eye[0])*axis[0]+(p[1]-eye[1])*axis[1]+(p[2]-eye[2])*axis[2];
+  const depth=((p[0]-eye[0])*axis[0]+(p[1]-eye[1])*axis[1]+(p[2]-eye[2])*axis[2])/length;
   return lerp(eye,p,.138/max(.138,depth))
  }
- // Match each latitude band to its Fibonacci targets by longitude.
- // Renormalize interpolated directions to keep every camera outside the product.
- const n=focus?40:32,dirs=Array.from({length:n},(_,i)=>sphere(i,n,false));
- const longitude=([x,,z])=>(Math.atan2(x,z)+T)%T;
- if(focus)for(let start=0;start<n;start+=8){
-  const row=dirs.slice(start,start+8).sort((a,b)=>longitude(a)-longitude(b));
-  dirs.splice(start,8,...row)
- }
- const grid=dirs.map((v,i)=>focus?sphere(i,n,true):v);
  const machine=Studio.sample('washer',19200);
  for(let i=0;i<machine.light.length;i++){
   const [x,y,z]=machine.xyz.subarray(i*3,i*3+3),control=y>.54&&y<.82&&z>.6&&x>-.17;
   const target=local([x,y,z]),hidden=machine.hidden[i]?.07:1;
   const sparse=focus?control?.28:1:rand()<(machine.light[i]>.35?.56:.129)?1:0;
-  // Points on the RGB plane expand along their rays using the sampled depth.
   const from=focus||sparse?target:pixel(target);
-  dot(from,control?2:machine.shades[i],machine.light[i]+.05,target,sparse*hidden,hidden,sparse?0:rand()*.42,0,control&&focus?1:0)
+  dot(from,control?2:machine.shades[i],machine.light[i]+.05,target,sparse*hidden,hidden,
+   focus&&control?.78:sparse?0:.61+rand()*.19,0,control&&focus?1:0)
  }
- draw((pen,q,slide,flash)=>{
-  const {line,label,fill}=pen;
-  if(focus)for(let j=0;j<5;j++){
-   const a=PI*(j+.5)/5;
-   line(path(64,t=>cam([sin(a)*sin(t*T),cos(a),sin(a)*cos(t*T)])),grey,.39*(1-q),.72)
-   if(j<4)line(path(64,t=>cam([sin(t*T)*sin(j*PI/4+.23),cos(t*T),sin(t*T)*cos(j*PI/4+.23)])),grey,.3*(1-q),.72)
+ const panel=local([.27,.69,.66]);
+ const allEdges=rig.edges.map(({a,b})=>[mesh[a],mesh[b]]);
+ draw((pen,q,slide,flash,eyeZ,eyeX,eyeY)=>{
+  const {line:stroke,fill:paint}=pen;
+  const view=new THREE.Vector3(eyeX,eyeY,eyeZ),dir=view.clone().normalize();
+  const depth=p=>dir.x*(p[0]-origin[0])+dir.y*(p[1]-origin[1])+dir.z*p[2];
+  const grid=1-smooth(q/.115),ray=smooth(q/.12)*(1-smooth((q-.24)/.14));
+  const grow=smooth((q-.18)/.2),balls=grow*(1-smooth((q-.48)/.14));
+  const shell=smooth((q-.4)/.2),placed=smooth((q-.59)/.15),detail=smooth((q-.77)/.21);
+  const color=q<.87?red:flash>.09?green:blue;
+  if(focus&&grid){
+   for(let j=0;j<n/8;j++){
+    const a=PI*(j+.5)/(n/8);
+    const ring=b=>cam([sin(a)*sin(b),cos(a),sin(a)*cos(b)]);
+    stroke(path(64,t=>ring(t*T)),grey,.39*grid,.72);
+    if(j<4)stroke(path(64,t=>cam([sin(t*T)*sin(j*PI/4+.23),cos(t*T),sin(t*T)*cos(j*PI/4+.23)])),grey,.3*grid,.72);
+   }
   }
-  for(let i=0;i<n;i++){
-   const dir=lerp(grid[i],dirs[i],q),norm=hypot(...dir);
-   const pos=cam(dir.map(v=>v/norm));
-   lens(pen,pos,origin,focus?.064:.059,navy,pos[2]<0?.42:.81)
+  // Draw view-facing circular silhouettes, so rotating does not flatten the balls.
+  if(ray||balls){
+   const u=new THREE.Vector3(0,1,0).cross(dir).normalize(),v=dir.clone().cross(u);
+   const ring=path(24,t=>u.clone().multiplyScalar(cos(t*T)).addScaledVector(v,sin(t*T)).toArray());
+   for(const {start,p} of hits){
+    if(depth(p)<-.04)continue;
+    const facing=depth(start)>depth(p)+.05;
+    if(ray&&facing)stroke([start,lerp(start,p,smooth(q/.145))],blue,ray*.67,1);
+    if(balls){
+     const rim=ring.map(d=>shifted(d,p,size*rig.radius*grow));
+     paint(rim,blue,.043*balls);stroke(rim,blue,(facing?.36:.16)*balls,.85)
+    }
+    paint(ring.map(d=>shifted(d,p,.025)),blue,max(balls,ray*smooth((q-.08)/.06)))
+   }
   }
+  if(shell){
+   const front=faces.map(({p,n})=>view.dot(n)>p.dot(n));
+   const outline=[],wire=[];
+   rig.edges.forEach(({left,right},i)=>{
+    if(front[left]!==front[right])outline.push(allEdges[i]);
+    else if(front[left])wire.push(allEdges[i])
+   });
+   pen.segments(wire,blue,shell*(.245-.162*placed),.72);
+   pen.segments(outline,blue,shell*(.84-.28*placed),1.35)
+  }
+  const reposition=smooth((q-.46)/.29);
+  for(const {p,target,end,old} of sites){
+   const close=focus&&end,highlight=close?detail:!focus&&eye===p?1:0;
+   const pos=close&&detail?lerp(p,end,detail):focus?lerp(old,p,reposition):p;
+   const aim=close&&detail?lerp(target,panel,detail):focus?lerp(origin,target,reposition):target;
+   if(close)stroke([pos,aim],color,detail*.65,.95);
+   lens(pen,pos,aim,.059+.01*highlight,highlight>.5?blue:navy,(.13+.87*(grid+placed))*(depth(pos)<0?.28:.84))
+  }
+  const inset=pen.inset(),{line,label,fill}=inset;
+  const stage=q<.07?'':q<.25?'광선 교차점|Ray hits':q<.46?'교차점마다 구 생성|Spheres at hits':
+   q<.63?'겹친 구의 외곽면|Outer mesh':q<.79?'메시 위 균등 배치|Uniform on mesh':'';
   if(!focus){
-   label([-1.41,.94,0],'3ds Max',navy);label([-1.41,.76,0],'V-Ray',blue);
-   label([1.48,-.87,0],'Fibonacci',blue);
-   const source=eye;
-   for(const [x,y] of [[-.61,-.86],[.61,-.86],[.61,.83],[-.61,.83]])
-    line([source,local([x,y,.616])],blue,.21+.38*sin(PI*q),.9,true);
-   if(q>0&&q<1)line(rect(0,0,.616,1.22,1.7).map(local).map(pixel),blue,sin(PI*q),1.2);
-   lens(pen,source,origin,.085,blue);return
+   label([1.25,.81,0],'3ds Max  ·  V-Ray',navy);
+   // Cross-section of three adjacent hits. Keep the construction readable
+   // after the big spheres fade off the appliance.
+   const arc=.305,centers=[.91,1.25,1.59],base=.009;
+   const rim=x=>base+sqrt(arc**2-min(...centers.map(c=>(x-c)**2)));
+   line([[.65,base],[1.85,base]],navy,.55,1.7);
+   for(const x of centers){
+    const h=base+.59;
+    line([[x,h],[x,base]],blue,.77-.55*grow,1,true);
+    line([[x-.04,.107],[x,.041],[x+.04,.107]],blue,.85-.65*grow,1);
+    fill(ellipse(x,base,0,.029),blue,1);
+    const ball=ellipse(x,base,0,arc*grow);
+    fill(ball,blue,.065*grow);line(ball,blue,.4*grow,.8)
+   }
+   line(path(68,t=>{const x=.68+1.14*t;return [x,rim(x)]}),blue,shell,1.7);
+   for(const x of centers)lens(inset,[x,rim(x),0],[x,base,.25],.088,navy,placed);
+   label([1.25,-.56,0],stage||(q<.07?'광선 교차점|Ray hits':'외곽면 균등 배치|Uniform on mesh'),blue);
+   label([1.25,-.79,0],q<.25?'Sparse rays':q<.46?'Sphere union':q<.63?'Outer mesh':'Fibonacci',navy,.74,10.5);
+   if(placed){
+    for(const [x,y] of [[-.61,-.86],[.61,-.86],[.61,.83],[-.61,.83]])
+     stroke([eye,local([x,y,.616])],blue,placed*(.2+.38*sin(PI*detail)),.9,true);
+    if(detail<1)stroke(rect(0,0,.616,1.22,1.7).map(local).map(pixel),blue,placed*(1-detail),1.2)
+   }
+   return
   }
-  const panel=local([.27,.69,.66]),color=q<.55?red:flash>.09?green:blue;
-  for(let j=0;j<8;j++){
-   const c=[.18+.79*(j%4)/3,.84-(j>>2)*.27,.96+.21*cos(j)];
-   line([c,local([j%2?.37:0,.69,.662])],color,q*.46,.93);
-   lens(pen,c,panel,.066,blue,q)
-  }
+  label([1.25,-.76,.45],stage||(q<.07?'위도·경도 배치|Latitude grid':'조작부 집중|Panel focus'),blue);
+  label([1.25,-.98,.45],'카메라 '+n+'대 · 예시|'+n+' cameras · example',navy,.8,10.5);
   // Enlarged sample of the display and its keys, anchored to the same panel.
-  line([panel,[.46,.13,.63],[.8,.13,.45]],color,.86,1,true);
-  const face=rect(1.25,-.15,.45,.98,.69);
+  pen.link(panel,[.73,.13],color);
+  const face=rect(1.25,-.15,.45,1.04,.69);
   fill(face,'#f9fbff',.96);line(face,grey,.64);
   label([1.25,.36,.45],'조작부 확대|Control panel',navy);
   const digits=['111101101101111','001001001001001','111001111100111','111001111001111'];
   for(const [j,d] of [1,2,3,0].entries())for(let i=0;i<15;i++){
    if(digits[d][i]==='0')continue;
    const a=1.25+(j-1.5)*.18+(i%3-1)*.042+(j<2?-.03:.03),b=.07-.047*Math.floor(i/3);
-   const h=1-q;
+   const h=1-detail;
    fill(rect(a+h*.045*sin(i*8+j),b+h*.04*cos(i),.45,.035+.023*h,.036+.023*h),color,1-.63*h)
   }
   for(const b of [-.003,-.075])fill(ellipse(1.25,b,.45,.015),color,1);
-  for(let j=0;j<4;j++)line(ellipse(.94+j*.205,-.32,.45,.057),color,.42+.58*q,1.3)
+  for(let j=0;j<4;j++)line(ellipse(.94+j*.205,-.32,.45,.057),color,.42+.58*detail,1.3)
  })
 }
 

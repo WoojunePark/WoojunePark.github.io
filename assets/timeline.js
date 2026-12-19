@@ -366,7 +366,9 @@ function paint(){
  const ca=cos(a),sa=sin(a),ct=cos(b),st=sin(b);
  const eyeX=-8*sa*ct,eyeY=8*st,eyeZ=8*ca*ct;
  const reveal=limit((abs(yaw)+abs(tiltAngle))*(1-hand-tv)*1.6);
- const scale=S*(.92+.132*hand-.16*blend),cx=W*.5,cy=(H-25)*(.499-.065*hand);
+ const scale=S*(.92+.132*hand-.16*blend),cy=(H-25)*(.499-.065*hand);
+ // Orbit the appliance in place, leaving the magnified detail beside it.
+ const cx=W*.5-.59*scale*(weight('views')+weight('nexa'));
  bits.fill(0);depth.fill(-10);
  const unit=limit(S/125,.645,1.19),size=unit*D,flow=blend*blend;
  for(let i=0,j=0,k=0,l=0;i<count;i++,j+=3,k+=4,l+=6){
@@ -462,7 +464,7 @@ function updateReadout(){
  chip.querySelector('b').textContent=t(after?'보정 후|After':'보정 전|Before');
  chip.querySelector('span').textContent=t(after?'오차 5px 미만|Error < 5px':'오차 20px 초과|Error > 20px');
 }
-function changeView(value,duration=(shownId==='shirt'||shownId==='scene')?650:320){
+function changeView(value,duration=['shirt','scene','views','nexa'].includes(shownId)?650:320){
  if(!value)correctedAt=-Infinity;
  Studio.setStep(shownId,value,duration);updateReadout()
 }
@@ -480,7 +482,7 @@ function cueCompare(){
   justEntered=false;
   freezePose();
   // Leave time for multi-step demonstrations without changing the loop interval.
-  const duration=({shirt:1320,sisr:1250,scene:1780})[shownId]??transitionDuration;
+  const duration=({shirt:1320,sisr:1250,scene:1780,views:2260,nexa:2260})[shownId]??transitionDuration;
   changeView(1-(Studio.states[shownId]||0),duration);
   freePose(duration);
   cueCompare()

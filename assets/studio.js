@@ -294,6 +294,17 @@ function make(id){
  else return null;
  const s={g,id,...obj};scenes.set(id,s);return s
 }
+// Use the same appliance triangles for the placement study and its point cloud.
+function rayHits(id,rays){
+ const {g}=make(id),caster=new T.Raycaster(),hits=[];
+ g.updateMatrixWorld(true);
+ for(const {origin,direction} of rays){
+  caster.set(origin,direction);
+  const hit=caster.intersectObject(g,true)[0];
+  if(hit)hits.push({origin,point:hit.point})
+ }
+ return hits
+}
 // Intersect triangles with parallel laser sheets. The sheet is oblique to the
 // viewing direction, so the spacing of the dots conveys curvature and depth.
 function sample(id,N){
@@ -394,5 +405,5 @@ function setStep(id,n,duration=520){
  };tick(start)
 }
 function move(x){slide=Math.max(-1,Math.min(1,x));requestPaint()}
-return {sample,states,values,move,setStep,get slide(){return slide}}
+return {sample,rayHits,states,values,move,setStep,get slide(){return slide}}
 })();
