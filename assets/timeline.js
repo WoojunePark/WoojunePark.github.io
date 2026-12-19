@@ -237,7 +237,8 @@ const hint=document.createElement('span');
 hint.className='hold-hint';hint.setAttribute('aria-hidden','true');
 hint.innerHTML='<i></i><span data-i="꾹 눌러 비교|Hold to compare"></span>';
 $('.stage').append(hint);
-const orbit={time:0,last:0,frame:0,visible:false,manual:false};
+const orbit={time:0,last:0,frame:0,visible:false,manual:false,resume:0,yaw:0,tilt:0,viewer:-.76};
+const cameraIdleDelay=1200;
 function scheduleOrbit(){
  const ready=shape&&!pausePose&&orbit.visible&&!document.hidden&&!guide.open&&!reduce.matches&&
   !orbit.manual&&(amount===0||amount===1);
@@ -256,18 +257,44 @@ function advanceOrbit(now){
   orbit.time+=Math.min(dt,80);
   const phase=TAU*orbit.time/9200;
   const ramp=ease(limit(orbit.time/(mobile.matches?320:720)));
-  turn=.203*sin(phase)*ramp;
-  pitch=.043*sin(2*phase)*ramp;
+  // Keep the chosen angle. At a rotation limit, ease inward first so the
+  // camera has room to swing without clipping or snapping back to the front.
+  function sway(start,amplitude,angle,bound){
+   const center=limit(start,amplitude-bound,bound-amplitude);
+   const direction=start>center?-1:1;
+   return start+(center-start)*ease(limit(orbit.time/2300))+direction*amplitude*sin(angle)*ramp
+  }
+  turn=sway(orbit.yaw,.203,phase,inHead()?.4:Infinity);
+  pitch=sway(orbit.tilt,.043,2*phase,inHead()?.19:1.12);
   paint()
  }
  scheduleOrbit()
 }
-const viewerOffset=()=>-.76*cos(TAU*orbit.time/9200);
+function viewerOffset(){
+ // The display uses lateral head position instead of yaw. Resume the
+ // sinusoid at the last position, moving toward the center.
+ const start=orbit.viewer,span=max(.76,abs(start));
+ const phase=Math.acos(-start/span)*(start>0?-1:1);
+ return -span*cos(phase+TAU*orbit.time/9200)
+}
 function takeCamera(){
+ clearTimeout(orbit.resume);
  if(orbit.manual)return;
  if(inTV()&&!reduce.matches)Studio.move(viewerOffset());
  orbit.manual=true;
  scheduleOrbit()
+}
+function releaseCamera(){
+ if(!orbit.manual)return;
+ clearTimeout(orbit.resume);
+ orbit.resume=setTimeout(()=>{
+  if(holding)return;
+  orbit.manual=false;
+  orbit.yaw=turn;orbit.tilt=pitch;
+  if(inTV())orbit.viewer=Studio.slide;
+  orbit.time=orbit.last=0;
+  scheduleOrbit()
+ },cameraIdleDelay)
 }
 new IntersectionObserver(([entry])=>{
  orbit.visible=entry.isIntersecting;scheduleOrbit();cueCompare()
@@ -302,7 +329,9 @@ function updateCloud(left,right,t){
    correctedAt=-Infinity;
    Studio.setStep(shownId,0,between()?175:0);
   }
-  turn=pitch=orbit.time=orbit.last=0;
+  clearTimeout(orbit.resume);
+  turn=pitch=orbit.yaw=orbit.tilt=orbit.time=orbit.last=0;
+  orbit.viewer=-.76;
   orbit.manual=false;holding=null;
   status()
  }
@@ -545,13 +574,14 @@ canvas.onpointermove=e=>{
   else rotate(holding.turn+dx*.011,holding.pitch+dy*.008)
  }else if(!between()&&inTV()&&e.pointerType==='mouse'&&(e.movementX||e.movementY)){
   takeCamera();
-  Studio.move(((e.clientX-canvas.getBoundingClientRect().left)/W*2-1)*1.75)
+  Studio.move(((e.clientX-canvas.getBoundingClientRect().left)/W*2-1)*1.75);
+  releaseCamera()
  }
 };
 function endGesture(tap){
  if(!holding)return;
  finishPeek(tap&&!holding.dragging);
- holding=null;cueCompare()
+ holding=null;releaseCamera();cueCompare()
 }
 function cancelGesture(){endGesture(false)}
 canvas.onpointerup=e=>{if(holding?.id===e.pointerId)endGesture(true)};
@@ -570,7 +600,8 @@ canvas.onkeydown=e=>{
  takeCamera();
  const dir=e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:1;
  if(inTV())Studio.move(Studio.slide+dir*.16);
- else rotate(turn+(e.key==='ArrowLeft'?-.22:e.key==='ArrowRight'?.22:0),pitch+(e.key==='ArrowUp'?-.14:e.key==='ArrowDown'?.14:0))
+ else rotate(turn+(e.key==='ArrowLeft'?-.22:e.key==='ArrowRight'?.22:0),pitch+(e.key==='ArrowUp'?-.14:e.key==='ArrowDown'?.14:0));
+ releaseCamera()
 };
 
 
