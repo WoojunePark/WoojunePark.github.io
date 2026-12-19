@@ -275,6 +275,7 @@ function inspectPose(){
  return [yaw*fade,tilt*fade]
 }
 function startInspection(){
+ cancelLanding();
  const [yaw,tilt]=inspectPose();
  inspection={anchor:amount,yaw,tilt}
 }
@@ -936,10 +937,34 @@ function trace(y){
 // Read the same distance along each segment for the SVG and the point renderer.
 // Text and geometry share one reversible scroll fraction.
 let stops=[],progress=0,segment=0;
-// A finger can overshoot a quarter by a few pixels. Use the outer thirds
-// on mobile and keep the middle reversible, without snapping the page.
-function settle(t){
- return ease(limit(mobile.matches?3*t-1:2*t-.5))
+// Let an almost complete model finish after the finger stops. Keep the
+// adjusted edge until the midpoint so resuming a scroll never jumps back.
+const mobileEdge=1/3;
+let restEdge=mobileEdge,restTimer=0,restFrame=0;
+function settle(t,edge=mobile.matches?restEdge:.25){
+ if(t<=edge)return 0;
+ if(t>=1-edge)return 1;
+ return ease((t-edge)/(1-2*edge))
+}
+function cancelLanding(){
+ clearTimeout(restTimer);
+ cancelAnimationFrame(restFrame)
+}
+function finishNearModel(j,k,t){
+ const target=min(t,1-t);
+ const interrupted=()=>holding||guide.open||filtering||jumpFrame||glide||
+  scrollFrame||abs(scrollY-shownY)>1||detail.classList.contains('expanded');
+ restTimer=setTimeout(()=>{
+  const start=performance.now(),from=restEdge;
+  function step(now){
+   if(interrupted())return;
+   const f=limit((now-start)/180);
+   restEdge=f===1?target:from+(target-from)*ease(f);
+   paintBlend(j,k,settle(t));
+   if(f<1)restFrame=requestAnimationFrame(step)
+  }
+  restFrame=requestAnimationFrame(step)
+ },110)
 }
 // Smooth large wheel steps in the illustration only. Native scrolling still
 // controls the list, and any new input can interrupt a project jump.
@@ -966,6 +991,7 @@ function updateHeader(){
  headerGlass.classList.toggle('over-list',overlap>1)
 }
 function paintPosition(y){
+ cancelLanding();
  updateHeader();
  shownY=y;
  if(!stops.length)return;
@@ -978,10 +1004,16 @@ function paintPosition(y){
  while(j+1<stops.length-1&&px>=stops[j+1])j++;
  const k=min(j+1,stops.length-1);
  const t=k===j?0:limit((px-stops[j])/(stops[k]-stops[j]));
+ if(j!==segment||(t-.5)*(progress-.5)<=0||!mobile.matches||t<=mobileEdge||t>=1-mobileEdge)restEdge=mobileEdge;
  segment=j;progress=t;
  const nearest=t<.5?j:k;
  select(visible[nearest]);
  const shown=reduce.matches?Number(nearest===k):settle(t);
+ showTitle(visible[nearest]);
+ paintBlend(j,k,shown);
+ if(mobile.matches&&between()&&settle(min(t,1-t),mobileEdge)<=.25)finishNearModel(j,k,t)
+}
+function paintBlend(j,k,shown){
  at=centers[j]+(centers[k]-centers[j])*shown;
  trace(at);
  for(const p of pins){
@@ -989,7 +1021,6 @@ function paintPosition(y){
   p.g.style.setProperty('--blend',weight.toFixed(4))
  }
  renderText(visible[j],visible[k],shown);
- showTitle(visible[nearest]);
  updateCloud(visible[j],visible[k],shown)
 }
 // Let the reading line slide down over the last rows, so the page ends at the last row and not on an empty screen.
@@ -1016,6 +1047,7 @@ function fitEnd(fixed){
  for(let k=a+1;k<n;k++)stops[k]=Math.max(stops[k-1]+1,Math.round(from+(stops[k]-from)*ratio))
 }
 function layout(lock=null){
+ restEdge=mobileEdge;
  interruptJump();
  finishFilter();
  stream.style.paddingTop="";
