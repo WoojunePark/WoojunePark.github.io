@@ -8,11 +8,16 @@ const labels={
  scene:['구매 기록|Purchase','가상 예시|Example','배치와 동선|Layout & path','가상 예시|Example'],
  display:['고정 시점|Fixed','정면|Front','시점 추적|Tracked','좌우로 이동|Move sideways'],
  agent:['3ds Max','원본|Source','자동 경량화|Automated','PBR + Mesh'],
- ar:['실제 공간|Room','배치 전|Empty wall','모바일 AR|Mobile AR','TV 배치|Virtual TV'],
+ ar:['실제 공간|Room','배치 전|Before placement','모바일 AR|Mobile AR','TV 배치|Virtual TV'],
  mosaic:['전방위|Outward','시야 중첩 부족|Low overlap','유효 시점|Valid views','깊이 추정|Depth estimate'],
  mesh:['원본 메시|Original','고밀도|Dense','경량 메시|Simplified','표면 베이킹|Baked detail'],
  shirt:['VStitcher','봉제 전|Before sewing','아바타 착용|Dressed avatar','봉제와 주름|Seams & folds'],
  cloth:['펼친 원단|Flat fabric','낙하 전|Released','드레이프|Drape','구면 접촉|Sphere contact'],
+ array:['정합 전|Before','카메라 배열|Camera array','정합 후|After','카메라 배열|Camera array'],
+ rig:['카메라 배열|Camera array','여러 시점|Multi-view','깊이 추정|Depth estimation','시차 활용|Parallax'],
+ sfm:['비정형 촬영|Unstructured','보정 오차|Pose error','정형 촬영|Structured','3D 복원|3D reconstruction'],
+ structured:['보정 전|Before','투영 오차|Projection error','2DSfM','회전 제약|Rotation constraint'],
+ light:['라이트 필드|Light field','입력 영상|Input views','포즈 추정|Pose estimation','딥러닝|Deep learning'],
  sisr:['입력 영상|Input','저해상도|Low resolution','초해상도|Super-resolution','계층별 양자화|Layer-wise quantization']
 };
 const navy='#193047',blue='#1263e5',grey='#8294aa',red='#d84242',green='#009b69';
@@ -115,7 +120,7 @@ function build(id,N){
   if(update)update(q,x,xyz,parts,opacity)
  }
  pose(0,0);
- return {id,xyz,shades,parts,light,marks,opacity,pose,occlude,baseYaw,basePitch,
+ return {id,xyz,shades,parts,light,marks,hasCorrection:marks.includes(1),opacity,pose,occlude,baseYaw,basePitch,
   draw(ctx,project,s,alpha,translate,flash,eyeZ,eyeX,eyeY){
    if(!annotate||alpha<=0)return;
    ctx.save();ctx.lineJoin=ctx.lineCap='round';
@@ -313,12 +318,32 @@ function parallax({block,oval,tube,dot,section,draw,motion}){
  })
 }
 function mobileAR({block,oval,dot,edge,tube,draw,section,tilt,occlusion}){
- const room=(p,c,l)=>dot(p,0,l,p,.41);
- block([0,-.61,-.84],[3.72,.49,.57],2200,0,room);
+ // One low console in world space, seen directly and through the phone camera.
+ const deck=-.292,zFront=-.46,zBack=-1.07;
+ const z=.38,cy=.116,half=1.07,top=.545,corner=.101;
+ const screen=([x,y,d])=>{
+  const f=1.24/(1.24-d);
+  return [x*f,cy+(y-cy)*f,z+.044]
+ };
+ function furniture(p,c,l){
+  section(5);dot(p,c,l,p,.68);
+  const uv=screen(p);
+  if(abs(uv[0])<1.018&&abs(uv[1]-cy)<.493){
+   section(6);dot(uv,c,l,uv,.47)
+  }
+ }
+ block([0,deck-.035,-.765],[3.66,.07,.61],1580,4,furniture);
+ for(const side of [-1,1]){
+  block([side*.895,deck-.233,-.768],[1.764,.32,.555],1260,0,furniture);
+  block([side*.168,deck-.145,-.474],[.207,.023,.03],155,1,furniture);
+  for(const d of [-.54,-.98])tube([side*1.54,deck-.39,d],[side*1.59,-.91,d],.044,.032,180,1,furniture)
+ }
+ // Books stay fixed beside the TV in both the direct and camera views.
+ for(let i=0;i<3;i++)block([-1.11+.011*i,deck+.022+.046*i,-.72],[.323-.027*i,.043,.235],156,i===1?2:4,furniture);
+ section(5);
  for(let j=0;j<4;j++)edge([-1.88,-.91,-1+j*.45],[1.88,-.91,-1+j*.45],165,4);
  for(let i=0;i<7;i++)edge([i*.6-1.8,-.91,-1],[i*.6-1.8,-.91,1],84,4);
- tilt(-.06,.025);
- const z=.38,cy=.116,half=1.07,top=.545,corner=.101;
+ tilt(-.06,.046);
  // Landscape phone. Round both the display glass and the aluminium rim.
  function rim(u,inset,depth){
   const a=half-inset,b=top-inset,r=corner-inset;
@@ -386,10 +411,12 @@ function mobileAR({block,oval,dot,edge,tube,draw,section,tilt,occlusion}){
    [.93,.15,.507,.061,.052],[.919,.176,.508,.031,.031],
    [.916,.183,.508,.007,.009]],23,0,1,4)
  }
- const virtual=(p,c,l)=>dot([p[0],p[1]-.05,p[2]],c,l,p,0,1);
+ // Project the TV and its feet through the same lens as the console.
+ const tvZ=-.735,footZ=-.639,tvBottom=deck+.112,tvY=tvBottom+.45;
+ const virtual=(p,c,l)=>{const a=screen(p);dot(a,c,l,a,0,1)};
  section(2);
- block([0,.144,z+.031],[1.28,.72,.019],3550,2,virtual);
- for(const x of [-.45,.45])tube([x,-.206,z+.03],[x*1.14,-.318,z+.03],.016,.02,130,1,virtual);
+ block([0,tvY,tvZ],[1.60,.9,.028],3380,2,virtual);
+ for(const x of [-.603,.603])tube([x,tvBottom,tvZ],[x*1.155,deck,footZ],.022,.024,162,1,virtual);
  // Intersect sight lines with the handset so rear fingertips cannot show
  // through the display. The virtual TV disappears when viewing the back.
  function thumbClear(x,y,depth,ex,ey,ez){
@@ -400,14 +427,14 @@ function mobileAR({block,oval,dot,edge,tube,draw,section,tilt,occlusion}){
   return smooth((dist-.074-.039*a)/.023)
  }
  occlusion((part,x,y,depth,ex,ey,ez)=>{
-  if(part===2)return smooth((ez-z)*.7);
+  if(part===2||part===6)return smooth((ez-z)*.7);
   if(part===3&&ez>z)return thumbClear(x,y,depth,ex,ey,ez);
-  if(!((part===1&&ez>z&&depth<z)||(part===4&&ez<z&&depth>z)))return 1;
+  if(!(((part===1||part===5)&&ez>z&&depth<z)||(part===4&&ez<z&&depth>z)))return 1;
   const t=(z-depth)/(ez-depth);
   const dx=max(0,abs(mix(x,ex,t))-half+corner),dy=max(0,abs(mix(y,ey,t)-cy)-top+corner);
   return smooth((hypot(dx,dy)-corner)/.024)
  });
- draw(({line,label},q,slide,flash,eyeZ,eyeX,eyeY)=>{
+ draw(({line,fill,label},q,slide,flash,eyeZ,eyeX,eyeY)=>{
   function outline(inset){
    let stroke=[];
    for(const p of path(260,u=>rim(u,inset,z+.049))){
@@ -426,11 +453,38 @@ function mobileAR({block,oval,dot,edge,tube,draw,section,tilt,occlusion}){
     return [side*(.969+x*.86-y*.51),.09+offset+x*.51+y*.86,.577]
    }),navy,.61,.92)
   }
-  line(rect(0,.144,z+.047,1.28,.72),navy,q,1.65);
-  for(let i=0;i<6;i++)line(path(46,u=>[-.626+1.252*u,.12+.145*sin(u*5+i*.24)+i*.027,z+.049]),'#fff',.82*q,1);
-  for(const s of [-1,1])for(const v of [-1,1])line([[s*.683,.12+v*.408,z+.052],[s*.75,.12+v*.408,z+.052],[s*.75,.12+v*.34,z+.052]],blue,.86,1.34);
+  const A=screen([-1,deck,zBack]),B=screen([1,deck,zFront]);
+  const plane=z+.046;
+  const topY=B[1],frontTop=topY-.051;
+  // The feed contains the same tabletop, two drawer fronts and a stack of books.
+  fill(rect(0,(topY+A[1])/2,plane,1.991,A[1]-topY),'#c4d3e2',.66);
+  fill(rect(0,topY-.023,plane,1.994,.046),navy,.46);
+  for(const s of [-1,1]){
+   const drawer=rect(s*.5,(frontTop-.36)/2,plane,.985,frontTop+.36);
+   fill(drawer,'#f5f8fc',.76);line(drawer,grey,.61,.79);
+  }
+  for(let i=0;i<3;i++){
+   const book=rect(-1.11+.011*i,deck+.022+.046*i,-.603,.323-.027*i,.043).map(screen);
+   fill(book,i===1?blue:navy,.79);line(book,'#fff',.8,.75)
+  }
+  line([[-1.01,A[1],A[2]],[1.01,A[1],A[2]]],grey,.6,.8);
+  line([[-1.01,B[1],B[2]],[1.01,B[1],B[2]]],navy,.95,1.36);
+  line([[0,B[1]-.05,B[2]],[0,-.369,B[2]]],navy,.81,.87);
+  for(const side of [-1,1]){
+   line([[.06*side,-.263,B[2]],[.203*side,-.263,B[2]]],navy,.9,1.9);
+   const foot=screen([side*.603*1.155,deck,footZ]);
+   line([screen([side*.603,tvBottom,tvZ]),foot],navy,q,2);
+   line([[foot[0]-.053,foot[1],foot[2]],[foot[0]+.053,foot[1],foot[2]]],navy,q,2)
+  }
+  const face=rect(0,tvY,tvZ,1.60,.9).map(screen);
+  fill(face,blue,q*.18);line(face,navy,q,1.9);
+  for(let i=0;i<4;i++)line(path(46,u=>screen([-.798+1.596*u,tvY+.18*sin(u*5+i*.31)-.035*i,tvZ])),blue,.53*q,.89);
+  for(const s of [-1,1])for(const v of [-1,1]){
+   const y=tvY+v*.526;
+   line([[s*.83,y,tvZ],[s*.92,y,tvZ],[s*.92,y-v*.111,tvZ]].map(screen),blue,.82,1.34)
+  }
   line([[-.34,-.342,z+.054],[.34,-.342,z+.054]],navy,.63,1.68);
-  label([0,1.039,0],q<.5?'빈 벽|Empty wall':'휴대폰 속 TV|TV in the phone view',q<.5?navy:blue)
+  label([0,1.039,0],q<.5?'카메라에 비친 거실장|Console in camera view':'거실장 위에 TV 배치|TV on the console',q<.5?navy:blue)
  })
 }
 
@@ -696,8 +750,237 @@ function garment({oval,tube,draw,dot,tilt}){
   }
  })
 }
+// Camera poses are illustrative. Reuse one stepped lens and viewfinder in the
+// optical studies so that the barrel continues to indicate direction on drag.
+function cameraCloud(g,start,end,r,accent=1,budget=1,from=1,to=1){
+ const {dot,block,tube,oval}=g;
+ function add(p,c,l){
+  dot(start(p),c,l,end(p),from,to)
+ }
+ const n=k=>Math.ceil(k*budget);
+ block([0,0,0],[2*r,1.24*r,.79*r],n(470),0,add);
+ block([-.65*r,0,.35*r],[.55*r,1.27*r,.51*r],n(110),1,add);
+ block([.1*r,.747*r,0],[.74*r,.28*r,.64*r],n(90),1,add);
+ block([-.667*r,.672*r,.08*r],[.27*r,.116*r,.32*r],n(28),2,add);
+ for(const [z,h,w,c] of [[.36,.61,.586,1],[.61,1.13,.515,0],[1.13,1.24,.541,accent]])
+  tube([.11*r,0,r*z],[.11*r,0,r*h],r*w,r*w,n(175),c,add);
+ oval([.11*r,0,1.25*r],[.42*r,.42*r,.042*r],n(145),2,add)
+}
+function poseAt(origin,yaw,pitch=0){
+ return p=>shifted(rot(p,yaw,pitch),origin)
+}
+const correctedColor=(q,flash)=>q<.45?red:flash>.12?green:blue;
+
+// ETRI Journal — correspondences along rows and columns are checked
+// together. The stray triangulations are removed, not moved onto the house.
+function arrayStudy(g){
+ const {draw,dot,rand,block,edge}=g;
+ const cell=(i,j)=>[-.982+i*.532,.01+j*.553,-.151*i*i-.039*j*j];
+ const drift=(i,j)=>shifted([.103*sin(i+2*j),.111*cos(i*3-j),0],cell(i,j));
+ for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+  const origin=cell(i,j),target=poseAt(origin,i*.28,-j*.17);
+  const start=poseAt(drift(i,j),i*.28+.3*cos(i-j),-.17*j);
+  cameraCloud(g,start,target,.156,!i||!j?2:1,.77)
+ }
+ const home=poseAt([.978,-.086,0],-.43,.17);
+ const add=(p,c,l)=>dot(home(p),c,l);
+ block([0,-.114,0],[1.09,.895,.817],2770,0,add);
+ for(const s of [-1,1]){
+  for(let j=0;j<1550;j++){
+   const u=rand();add([s*.66*u,.854-.54*u,rand()-.5],2,.1*(s+1))
+  }
+  for(const p of [-.35,.35])block([p,-.034,s*.422],[.192,.221,.022],210,1,add)
+ }
+ block([0,-.327,.429],[.2,.478,.04],383,1,add);
+ block([-.334,.664,-.175],[.141,.434,.141],221,0,add);
+ for(let j=0;j<460;j++){
+  const a=rand()*T,h=rand()*1.66-.759;
+  const p=home([cos(a)*(.723+rand()*.28),h,sin(a)*.75]);
+  dot(p,1,.25,p,1,0,0,0,1)
+ }
+ for(const side of [-1,1])edge(home([side*.62,.335,.496]),home([0,.85,.496]),104,2);
+ draw(({line,label},q,slide,flash)=>{
+  for(const j of [-1,0,1])for(const sign of [-1,1]){
+   const a=cell(sign,j),b=cell(0,j),c=cell(j,sign),d=cell(j,0);
+   line([a,b],j?grey:blue,q*.88,j?.84:1.6);
+   line([c,d],j?grey:blue,q*.88,j?.84:1.6,true)
+  }
+  const apex=home([0,.85,.5]);
+  for(const j of [-1,1]){
+   const dest=lerp(home([.49*j,.61+.32*j,.38]),apex,q);
+   line([lerp(drift(1,j),cell(1,j),q),dest],correctedColor(q,flash),.68,.88,true);
+   line(ellipse(...dest,.05),correctedColor(q,flash),.93,1.38)
+  }
+  label([-.99,-1.116,0],q<.5?'개별 정합|Separate matches':'가로 + 세로 정합|Row + column',navy);
+  label([.99,-1.116,0],q<.5?'잘못된 공간 점|Outliers':'이상점 제거|Outliers removed',correctedColor(q,flash))
+ })
+}
+
+// Master’s research overview — two cameras see one feature along different rays.
+// Depth is measured from the rig, not by moving the subject.
+function depthRig(g){
+ const {dot,tube,oval,block,tilt,draw}=g;
+ tilt(-.19,.137);
+ const hub=[-.973,.055,0],view=(a,y,r=.565)=>shifted([sin(a)*r,y,cos(a)*r],hub);
+ const target=[.796,.48,.226],far=[1.378,-.508,-.824];
+ const baseLine=.217;
+ for(const level of [-baseLine,baseLine]){
+  const origin=view(0,level,0);
+  for(let j=0;j<8;j++){
+   const a=T*j/8,P=poseAt(view(a,level),a);
+   cameraCloud(g,P,P,.146,j===2?2:1,.528);
+   tube(origin,view(a,level),.023,.023,76,4)
+  }
+  tube(origin,shifted([0,.054,0],origin),.453,.453,480,4)
+ }
+ tube(view(0,baseLine,0),[hub[0],-.537,0],.058,.052,485,1);
+ for(let j=0;j<3;j++)tube([hub[0],-.44,0],[hub[0]+.487*cos(j*T/3),-.927,.487*sin(j*T/3)],.036,.023,341,1);
+ const shade=(p,c,l)=>dot(p,c,l,p,.62,1);
+ oval(target,[.303,.303,.303],3120,2,shade);
+ block(far,[.605,.61,.605],2890,4,shade);
+ draw(({line,label,fill},q)=>{
+  const pin=shifted([-.24,.098,.159],target);
+  const base=shifted([-.27,.23,.28],far);
+  for(const [p,c] of [[pin,blue],[base,navy]])for(const level of [-baseLine,baseLine]){
+   const eye=view(PI/2,level,.757);
+   const guess=lerp(eye,p,.17+.83*q);
+   line([eye,guess],c,.84,1.16);
+   line([guess,p],c,.28*(1-q),.92,true);
+   fill(ellipse(...eye,.044),c,1);
+   fill(ellipse(...guess,.036),c,.94)
+  }
+  label([-.931,.914,0],'전방위 카메라|360° camera rig',navy);
+  label([.798,1.047,0],q<.5?'같은 특징점|Shared feature':'가까움|Near',blue);
+  label([1.337,-1.076,0],'멀리 있는 물체|Far object',navy,q)
+ })
+}
+
+// ITC-CSCC — keep the furniture fixed. Misregistration doubles edges
+// across views; a structured capture brings the reconstructions into register.
+function reconstruction(g){
+ const {block,tube,dot,tilt,draw}=g;
+ tilt(-.24,.143);
+ let k=0;
+ function sample(p,c,l){
+  const second=++k%2;
+  const a=second?shifted(rot(p,.177,-.073),[-.168,.103,.081]):p;
+  dot(a,c,l,p,.89,.94,0,0,second&&k%9===1?1:0)
+ }
+ // Reading chair with slatted back, side table and task lamp.
+ const chair=(p,c,l)=>sample(shifted(rot(p,.22),[-.434,0,0]),c,l);
+ block([0,.059,0],[1.077,.142,.931],2140,2,chair);
+ for(const s of [-1,1])for(const z of [-1,1]){
+  tube([s*.425,.062,z*.342],[s*.498,-.665,z*.403],.042,.035,475,1,chair)
+ }
+ for(let i=-2;i<=2;i++)tube([.225*i,.074,-.366],[.225*i,.905,-.476],.036,.036,423,0,chair);
+ block([0,.926,-.471],[1.062,.149,.141],1080,2,chair);
+ tube([.865,-.014,-.239],[.865,.047,-.239],.408,.408,770,0,sample);
+ for(let j=0;j<3;j++)tube([.865,-.011,-.239],[.865+.335*sin(T*j/3),-.664,-.239+.335*cos(T*j/3)],.032,.029,280,1,sample);
+ tube([.865,.064,-.239],[.865,.112,-.239],.151,.15,338,0,sample);
+ tube([.865,.105,-.239],[.865,.639,-.239],.019,.019,264,1,sample);
+ tube([.865,.442,-.239],[.865,.758,-.239],.274,.159,1300,2,sample);
+ const views=[];
+ for(let j=-2;j<=2;j++){
+  const s=[.588*j-.061*sin(7*j),-.912+.168*sin(4*j),.39+.342*cos(3*j)];
+  const e=[j*.529,-.926,.32-.091*j*j];
+  cameraCloud(g,poseAt(s,PI-.21*j+.4*sin(5*j),-.26),poseAt(e,PI-.21*j,-.37),.109,2,.64);
+  views.push([s,e])
+ }
+ draw(({line,label},q,slide,flash)=>{
+  line(views.map(([a,b])=>lerp(a,b,q)),blue,.57,.86,true);
+  const c=correctedColor(q,flash);
+  label([.04,1.191,0],q<.5?'겹쳐 보이는 윤곽|Double contours':'일치하는 윤곽|Aligned contours',c);
+  for(const [a,b] of views.filter((_,j)=>j===0||j===4))
+   line([lerp(a,b,q),[-.414,.086,.46]],grey,.43,1,true)
+ })
+}
+
+// ISCAS — estimate a consistent rotation step, while also refining 3D points.
+// Compare the projected centres with observations on a curved strip.
+function rotations(g){
+ const {dot,draw,tilt,rand}=g;
+ tilt(.053,.198);
+ const strip=(a,y)=>[2.19*sin(a),y,2.19*cos(a)-1.83];
+ const eye=a=>[1.67*sin(a),-.674,1.67*cos(a)-1.73];
+ const cams=[];
+ for(let i=-2;i<=2;i++){
+  const a=i*.339,err=[-.162,.219,-.186,.133,-.20][i+2];
+  const p=eye(a),drift=shifted([.056*sin(3*i),.112*cos(i*3),.015],p);
+  const c=strip(a,.473);
+  const wrong=shifted([err,.151*sin(i*5+1),.025],c);
+  cameraCloud(g,poseAt(drift,a+err*1.42,-.73),poseAt(p,a,-1.02),.187,2,1.51);
+  cams.push({p,drift,c,wrong,a});
+  for(let j=0;j<1220;j++){
+   const angle=a+(rand()-.5)*.323,y=.478+(rand()-.5)*.795;
+   const pp=strip(angle,y),edge=abs(angle-a)>.153||abs(y-.478)>.374;
+   dot(pp,edge?4:5,0,pp,edge?.68:.35)
+  }
+  for(let j=0;j<236;j++){
+   const delta=[(rand()-.5)*.055,(rand()-.5)*.055,rand()*.035];
+   dot(shifted(delta,wrong),2,0,shifted(delta,c),1,1,0,0,1)
+  }
+ }
+ draw(({line,label},q,slide,flash)=>{
+  const color=correctedColor(q,flash);
+  line(cams.map(v=>lerp(v.drift,v.p,q)),blue,.61,.81,true);
+  for(const {p,drift,c,wrong,a} of cams){
+   const est=lerp(wrong,c,q),origin=lerp(drift,p,q);
+   for(const v of [-1,1]){
+    const corner=strip(a+v*.158,.081);
+    line([origin,shifted([corner[0]-c[0],-.392,corner[2]-c[2]],est)],blue,.28,.84)
+   }
+   line([origin,est],color,.84,1.16);
+   line([est,c],red,.67*(1-q),.96,true);
+   line(ellipse(...c,.067),navy,.91,1.14);
+   line(ellipse(...est,.04),color,1,1.5)
+  }
+  label([0,1.177,0],q<.5?'관측점과 투영점의 차이|Reprojection error':'투영점 정렬|Aligned projections',color);
+  label([0,-1.153,0],q<.5?'불규칙한 회전|Uneven rotation':'회전 제약 적용|Rotation constraint',navy)
+ })
+}
+
+// KIBME — parallax distinguishes the views of a single landscape.
+// Estimate a pose for each image instead of flattening them into one picture.
+function lightField(g){
+ const {draw,rand,dot,tilt}=g;
+ tilt(-.095,.116);
+ const frames=[];
+ for(let i=-1;i<=1;i++){
+  const a=i*.469,centre=[2.552*sin(a),.374,2.552*cos(a)-2.38];
+  const front=poseAt(centre,a),flat=poseAt([i*1.158,.312+.16*cos(i*4),-.112],-i*.21,i*.245);
+  const p=[.845*sin(a),-.68,.845*cos(a)-.738];
+  const pose=poseAt(p,a,-.4);
+  cameraCloud(g,pose,pose,.121,2,.76,.085,1);
+  frames.push({front,flat,p});
+  const u=i*.157,treeX=-.129-u;
+  for(let j=0;j<5300;j++){
+   const x=(rand()-.5)*1.08,y=(rand()-.5)*.836;
+   const b=x+.25*u,baseline=-.24+.019*cos(x*12+u);
+   const peak=.238-abs(b-.103)*.85;
+   const hills=max(peak,.074-abs(b+.332)*.7,-.082+.061*cos(11*b));
+   const trunk=abs(x-treeX)<.014&&y<.164&&y>-.301;
+   const pine=[0,1,2].some(k=>y<.247-k*.136-abs(x-treeX)*(1.86-.28*k)&&y>-.016-.101*k);
+   const sun=hypot(x-.337+u*.14,y-.235)<.063;
+   const c=trunk||pine?2:sun?1:y<baseline?4:y<hills?0:5;
+   const opacity=c===5?.19:c===0?.4:c===4?.64:1;
+   dot(flat([x,y,0]),c,.09,front([x,y,0]),opacity,opacity)
+  }
+ }
+ draw(({line,label},q)=>{
+  for(const {front,flat,p} of frames){
+   const frame=v=>lerp(flat(v),front(v),q);
+   line(rect(0,0,.01,1.095,.845).map(frame),navy,.83,1.02);
+   for(const x of [-.54,.54])line([p,frame([x,-.418,0])],blue,.68*q,.96);
+   line([p,frame([0,0,.018])],blue,.51*q,1,true)
+  }
+  line(path(60,t=>[1.28*sin(T*t),-.691,1.28*cos(T*t)-.091]),grey,.66*q,.98,true);
+  label([0,1.153,0],q<.5?'시점마다 달라지는 장면|Parallax between views':'시점별 위치와 방향|Position and orientation',navy);
+  label([0,-1.098,0],q<.5?'입력 영상|Input views':'딥러닝 기반 포즈 추정|Learned pose estimation',blue)
+ })
+}
+
 function resolution({dot,draw,tilt}){
- tilt(-.16,.04);
+ tilt(-.085,.01);
  // A procedurally drawn kingfisher. Low-resolution blocks subdivide into
  // fine samples. Only the network weights below the picture are quantized.
  const pixel=(x,y)=>{
@@ -725,27 +1008,39 @@ function resolution({dot,draw,tilt}){
  for(let i=0;i<168;i++)for(let j=0;j<112;j++){
   const u=i/168-.5,v=j/112-.5,x=u*2.57,y=v*1.74;
   const c=pixel(x,y),low=pixel((Math.floor(i/7)*7+3)/168*2.57-1.285,(Math.floor(j/7)*7+3)/112*1.74-.87);
-  const goal=[x,y+.271,.05],src=[x,y+.271,.05];
+  const goal=[x*.729,y*.71+.579,.05],src=goal;
   const a=low?(i%7===6||j%7===6?.075:.68):.023;
   // A separate low sample prevents colour leakage across the block boundary.
   if(low!==c)dot(src,low,.21,goal,a,0);
   dot(src,c,.24,goal,low===c?a:0,c?1:.029,.28*(u+.5))
  }
+ // Toy weights, not the poster's layer count, precision or measured output.
+ // Compare continuous values with their nearest per-layer levels.
+ const weights=[[.18,.76,.33,.66,.45,.87,.26,.57,.38],[.81,.27,.56,.34,.16,.94,.67,.08,.39],[.32,.92,.42,.11,.64,.23,.85,.76,.57]];
  draw(({line,fill,label},q)=>{
-  line(rect(0,.27,.04,2.62,1.78),grey,.57);
-  for(let i=0;i<4;i++){
-   const x=-.669+i*.446;
-   if(i<3)line([[x+.145,-.858,0],[x+.302,-.858,0]],grey,.82);
-   for(let j=0;j<7;j++){
-    const v=.088+.073*cos(i*31+j*4)+.054;
-    const h=mix(v,Math.round(v*(i+1)*6)/((i+1)*6),q);
-    fill(rect(x-.12+j*.04,-.952+h/2,0,.026,h),q>.5?blue:navy,.8)
+  line(rect(0,.58,.04,1.92,1.264),grey,.54);
+  label([0,-.228,0],q<.47?'계층별 가중치 · 예시|Layer weights · example':'계층마다 다른 눈금에 맞추기 · 예시|Quantized by layer · example',navy,1,11.7);
+  for(let i=0;i<3;i++){
+   const x=(i-1)*1.19,n=2**(i+1),h=.565,base=-.965;
+   const phase=smooth((q-i*.13)/.66);
+   for(let j=0;j<n;j++){
+    const y=base+j*h/(n-1);
+    line([[x-.485,y,0],[x+.485,y,0]],blue,.09+.36*phase,.91);
+    line([[x-.498,y,0],[x-.445,y,0]],blue,.28+.64*phase,1.38)
    }
+   for(let j=0;j<weights[i].length;j++){
+    const raw=weights[i][j],snapped=Math.round(raw*(n-1))/(n-1);
+    const px=x+(j-4)*.1,py=base+h*mix(raw,snapped,phase);
+    line([[px,base+h*raw,.014],[px,py,.014]],navy,.42,1);
+    fill(ellipse(px,base+h*raw,.017,.019),grey,.55*phase);
+    fill(ellipse(px,py,.022,.033),phase>.68?blue:navy,1)
+   }
+   label([x,-1.144,0],'계층 '+(i+1)+' · '+n+'단계|L'+(i+1)+' · '+n+' levels',q>.5?blue:navy,1,11)
   }
-  label([0,-1.138,0],q<.5?'신경망 가중치|Network weights':'계층별 가중치 양자화|Per-layer weight quantization',blue)
  })
 }
-const recipes={views:g=>capture(g,true),nexa:g=>capture(g,false),scene:household,display:parallax,
+const recipes={array:arrayStudy,rig:depthRig,sfm:reconstruction,structured:rotations,light:lightField,
+ views:g=>capture(g,true),nexa:g=>capture(g,false),scene:household,display:parallax,
  agent:g=>optimization(g,true),mesh:g=>optimization(g,false),ar:mobileAR,mosaic,cloth,shirt:garment,sisr:resolution};
 return {build,labels}
 })();

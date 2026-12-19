@@ -350,7 +350,7 @@ function paint(){
  const tv=weight('display'),hand=weight('robot');
  const aligned=values.robot??1;
  const age=performance.now()-correctedAt;
- const pulse=!between()&&(hand===1||shownId==="views"||shownId==="mosaic")&&!reduce.matches&&age<1700;
+ const pulse=!between()&&(hand===1||shape.hasCorrection)&&!reduce.matches&&age<1700;
  const green=pulse?ease(limit(age/140))*(1-ease(limit((age-550)/1150)))*(values[shownId]||0):0;
  const red=hand?ease(limit((1-aligned)*1.4))*hand:0;
  // Fade the camera out before the midpoint, where the next model takes over.
@@ -480,7 +480,7 @@ function cueCompare(){
   justEntered=false;
   freezePose();
   // Allow separate beats for stitching and settling without changing the loop interval.
-  const duration=shownId==='shirt'?1320:transitionDuration;
+  const duration=shownId==='shirt'?1320:shownId==='sisr'?1250:transitionDuration;
   changeView(1-(Studio.states[shownId]||0),duration);
   freePose(duration);
   cueCompare()
