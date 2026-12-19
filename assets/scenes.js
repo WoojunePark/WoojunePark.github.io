@@ -11,7 +11,7 @@ const labels={
  ar:['실제 공간|Room','배치 전|Empty wall','모바일 AR|Mobile AR','TV 배치|Virtual TV'],
  mosaic:['전방위|Outward','시야 중첩 부족|Low overlap','유효 시점|Valid views','깊이 추정|Depth estimate'],
  mesh:['원본 메시|Original','고밀도|Dense','경량 메시|Simplified','표면 베이킹|Baked detail'],
- shirt:['VStitcher','재단한 옷본|Pattern pieces','아바타 착용|Dressed avatar','봉제와 주름|Seams & folds'],
+ shirt:['VStitcher','봉제 전|Before sewing','아바타 착용|Dressed avatar','봉제와 주름|Seams & folds'],
  cloth:['펼친 원단|Flat fabric','낙하 전|Released','드레이프|Drape','구면 접촉|Sphere contact'],
  sisr:['입력 영상|Input','저해상도|Low resolution','초해상도|Super-resolution','계층별 양자화|Layer-wise quantization']
 };
@@ -51,8 +51,8 @@ function build(id,N){
  let seed=337,group=0;
  const rand=()=>((seed=seed*16807%2147483647)/2147483647),pool=[];
  // shade codes match the site's original graphite / cobalt shading.
- function dot(p,c=0,l=0,end=p,a=1,b=a,delay=0,lift=0,mark=0){
-  pool.push({p,c,l,end,a,b,delay,lift,mark,group})
+ function dot(p,c=0,l=0,end=p,a=1,b=a,delay=0,lift=0,mark=0,sewn=null){
+  pool.push({p,c,l,end,a,b,delay,lift,mark,group,sewn})
  }
  function edge(p,q,n,c=1,light=0,fn=dot){
   for(let i=0;i<n;i++)fn(lerp(p,q,i/n),c,light)
@@ -81,17 +81,18 @@ function build(id,N){
    fn(shifted(d.toArray(),lerp(p,q,t),h),c,.3*(d.x-d.y))
   }
  }
- let annotate,update,baseYaw=0,basePitch=0;
+ let annotate,update,occlude,baseYaw=0,basePitch=0;
  const section=n=>{group=n};
  recipes[id]({dot,edge,block,oval,tube,rand,section,
-  draw:f=>{annotate=f},motion:f=>{update=f},tilt:(a,b=0)=>{baseYaw=a;basePitch=b}});
+  draw:f=>{annotate=f},occlusion:f=>{occlude=f},motion:f=>{update=f},tilt:(a,b=0)=>{baseYaw=a;basePitch=b}});
  pool.sort((a,b)=>a.end[1]-b.end[1]);
  const xyz=new Float32Array(3*N),src=xyz.slice(),dst=xyz.slice(),shades=new Uint8Array(N),parts=shades.slice(),marks=parts.slice();
+ const sewn=id==='shirt'?xyz.slice():null;
  const light=new Float32Array(N),opacity=light.slice(),start=light.slice(),end=light.slice(),delay=light.slice(),lift=light.slice();
  for(let j=0;j<N;j+=320){
   const row=Array.from({length:min(320,N-j)},(_,i)=>pool[Math.floor((j+i+.5)*pool.length/N)]);
   row.sort((a,b)=>a.end[0]-b.end[0]).forEach((v,k)=>{
-   const i=j+k;src.set(v.p,i*3);dst.set(v.end,i*3);parts[i]=v.group;marks[i]=v.mark;
+   const i=j+k;sewn?.set(v.sewn||v.p,i*3);src.set(v.p,i*3);dst.set(v.end,i*3);parts[i]=v.group;marks[i]=v.mark;
    shades[i]=v.c;light[i]=v.l;start[i]=v.a;end[i]=v.b;delay[i]=v.delay;lift[i]=v.lift
   })
  }
@@ -99,6 +100,11 @@ function build(id,N){
  function pose(q,x){
   if(last===q&&(id!=='display'||x===at))return;
   last=q;at=x;
+  if(sewn){
+   const [a,b,c]=garmentPhase(q);
+   for(let j=0;j<xyz.length;j++)xyz[j]=a*src[j]+b*sewn[j]+c*dst[j];
+   opacity.set(start);return
+  }
   for(let i=0,j=0;i<N;i++,j+=3){
    const f=delay[i]?smooth((q-delay[i])/(1-delay[i])):q;
    xyz[j]=mix(src[j],dst[j],f);
@@ -109,11 +115,11 @@ function build(id,N){
   if(update)update(q,x,xyz,parts,opacity)
  }
  pose(0,0);
- return {id,xyz,shades,parts,light,marks,opacity,pose,baseYaw,basePitch,
-  draw(ctx,project,s,alpha,translate,flash){
+ return {id,xyz,shades,parts,light,marks,opacity,pose,occlude,baseYaw,basePitch,
+  draw(ctx,project,s,alpha,translate,flash,eyeZ,eyeX,eyeY){
    if(!annotate||alpha<=0)return;
    ctx.save();ctx.lineJoin=ctx.lineCap='round';
-   annotate(pen(ctx,project,s,alpha,translate),last,at,flash);ctx.restore()
+   annotate(pen(ctx,project,s,alpha,translate),last,at,flash,eyeZ,eyeX,eyeY);ctx.restore()
   }}
 }
 // A viewfinder, grip and stepped barrel point along the optical axis.
@@ -306,40 +312,124 @@ function parallax({block,oval,tube,dot,section,draw,motion}){
   label([left,-1.07,.78],'관람자|Viewer',blue,1,10)
  })
 }
-function mobileAR({block,oval,dot,edge,tube,draw}){
+function mobileAR({block,oval,dot,edge,tube,draw,section,tilt,occlusion}){
  const room=(p,c,l)=>dot(p,0,l,p,.41);
- block([0,-.61,-.84],[3.72,.49,.57],3400,0,room);
- for(let j=0;j<5;j++)edge([-1.88,-.91,-1+j*.45],[1.88,-.91,-1+j*.45],240,4);
- for(let i=0;i<7;i++)edge([i*.6-1.8,-.91,-1],[i*.6-1.8,-.91,1],110,4);
- tube([-1.44,-.37,-.75],[-1.44,.04,-.75],.119,.17,590);
- for(let i=0;i<12;i++){
-  const a=i*2.4;
-  tube([-1.44,-.06,-.75],[-1.44+.29*cos(a),.43+.29*sin(i),-.75+.25*sin(a)],.034,.004,115,4)
+ block([0,-.61,-.84],[3.72,.49,.57],2200,0,room);
+ for(let j=0;j<4;j++)edge([-1.88,-.91,-1+j*.45],[1.88,-.91,-1+j*.45],165,4);
+ for(let i=0;i<7;i++)edge([i*.6-1.8,-.91,-1],[i*.6-1.8,-.91,1],84,4);
+ tilt(-.06,.025);
+ const z=.38,cy=.116,half=1.07,top=.545,corner=.101;
+ // Landscape phone. Round both the display glass and the aluminium rim.
+ function rim(u,inset,depth){
+  const a=half-inset,b=top-inset,r=corner-inset;
+  const x=a-r,y=b-r,arc=PI*r/2,perimeter=4*(x+y+arc);
+  let s=u*perimeter;
+  for(let k=0;k<4;k++){
+   const ang=k*PI/2,dx=cos(ang),dy=sin(ang),len=2*(k%2?x:y);
+   const A=k%2?y:x,B=k%2?x:y;
+   if(s<=len)return [dx*(A+r)-dy*(s-B),cy+dy*(A+r)+dx*(s-B),depth];
+   s-=len;
+   if(s<arc)return [dx*A-dy*B+r*cos(ang+s/r),cy+dy*A+dx*B+r*sin(ang+s/r),depth];
+   s-=arc
+  }
+  return [a,cy-y,depth]
  }
- const z=.54;
+ section(3);
+ for(let i=0;i<3850;i++){
+  const u=i/3850,v=(i*.618034)%1;
+  dot(i%2?rim(u,v*.047,z+.049):rim(u,0,z+.098*(v-.5)),1,-.04)
+ }
+ // Sweep a tapered elliptical section through wrist, thenar pad and curled fingers.
+ // Palms stay outside the glass. Only the thumbs touch its front.
+ function sweep(s,knots,n,shade,opacity=1,sectionIndex=0){
+  const curve=new THREE.CatmullRomCurve3(knots.map(([x,y,z])=>new THREE.Vector3(s*x,y,z)));
+  const V=THREE.Vector3,normal=new V(0,0,1),binormal=new V(),tangent=new V(),center=new V();
+  for(let j=0;j<55;j++){
+   const t=j/54,w=t*(knots.length-1),k=min(knots.length-2,Math.floor(w));
+   const a=knots[k],b=knots[k+1],rx=mix(a[3],b[3],w-k),rz=mix(a[4],b[4],w-k);
+   curve.getPoint(t,center);curve.getTangent(t,tangent);
+   binormal.crossVectors(tangent,normal).normalize();normal.crossVectors(binormal,tangent).normalize();
+   for(let i=0;i<n;i++){
+    const theta=T*(i+j*.38197)/n;
+    const p=center.clone().addScaledVector(binormal,rx*cos(theta)).addScaledVector(normal,rz*sin(theta));
+    if(sectionIndex===4&&s<0)p.y+=.069*smooth((p.y+.46)/.41);
+    const density=opacity*(1-.87*smooth((-p.y-.81)/.31));
+    dot(p.toArray(),shade,.21*cos(theta)-.14*sin(theta),undefined,density)
+   }
+  }
+ }
  for(const s of [-1,1]){
-  block([0,.12+s*.611,z],[2.19,.065,.096],1340,1);
-  block([s*1.104,.12,z],[.067,1.23,.096],820,1)
+  // Latched fingers lie against the rear glass. Centre the wrists below each grip.
+  section(1);
+  for(let i=1;i<4;i++){
+   const y=.555-i*.175,tip=.63+i*.052;
+   sweep(s,[[1.208,y-.114,.253,.078,.069],[1.14,y,.227,.071,.071],
+    [1.008,y+.024,.245,.068,.067],[tip+.074,y+.018,.263,.06,.056],
+    [tip,y+.016,.28,.051,.046],[tip-.042,y+.012,.277,.009,.013]],6,4,.9)
+  }
+  // The first knuckle cups the top corner, with the index tip resting along the back.
+  sweep(s,[[1.18,.273,.252,.082,.076],[1.156,.451,.255,.078,.076],
+   [1.088,.582,.271,.08,.073],[.985,.651,.274,.071,.065],
+   [.845,.638,.273,.064,.056],[.747,.59,.272,.055,.053],
+   [.698,.564,.272,.011,.013]],12,4,.91);
+  section(0);
+  sweep(s,[[1.47,-1.082,.65,.167,.146],[1.386,-.776,.553,.148,.14],
+    [1.303,-.561,.448,.152,.15],[1.255,-.361,.355,.197,.186],
+    [1.238,-.168,.321,.176,.174],[1.234,.061,.298,.15,.14],
+    [1.19,.256,.273,.12,.126],[1.167,.374,.258,.095,.09],
+    [1.158,.437,.255,.068,.067]],32,4,.89);
+  // Thumb narrows towards the distal joint and ends in a rounded pad.
+  section(4);
+  sweep(s,[[1.287,-.472,.45,.12,.115],[1.22,-.343,.483,.145,.109],
+   [1.147,-.217,.527,.13,.09],[1.075,-.099,.534,.106,.085],
+   [1.007,.015,.517,.089,.076],[.951,.111,.507,.081,.065],
+   [.93,.15,.507,.061,.052],[.919,.176,.508,.031,.031],
+   [.916,.183,.508,.007,.009]],23,0,1,4)
  }
- oval([-.96,.12,.596],[.041,.041,.012],155,1);
- // The thumb crosses the bezel; four curled fingers grip the rear.
- const hand=(p,c,l)=>dot(p,4,l+.05);
- tube([1.46,-1.12,.37],[1.21,-.31,.26],.19,.275,1600,0,hand);
- oval([1.15,-.21,.29],[.279,.398,.2],1360,0,hand);
- for(let i=0;i<4;i++){
-  const a=[1.26-i*.014,.46-.194*i,.38],b=[1.12,.49-.194*i,.17];
-  tube(a,b,.077,.074,300,1,hand);tube(b,[1.04,b[1]-.026,.15],.075,.063,250,1,hand)
- }
- tube([1.27,-.4,.47],[.95,-.08,.653],.11,.076,800,0,hand);
- oval([.935,-.046,.651],[.075,.11,.076],440,0,hand);
  const virtual=(p,c,l)=>dot([p[0],p[1]-.05,p[2]],c,l,p,0,1);
- block([-.012,.161,.541],[1.35,.76,.029],3410,2,virtual);
- for(const x of [-.48,.48])tube([x,-.21,z],[x*1.14,-.347,z],.016,.021,120,1,virtual);
- draw(({line,fill,label},q)=>{
-  line(rect(0,.12,.59,2.16,1.174),navy,.95,1.6);
-  line(rect(-.014,.161,.567,1.36,.77),navy,q,2);
-  for(let i=0;i<6;i++)line(path(46,u=>[-.669+1.31*u,.12+.145*sin(u*5+i*.24)+i*.027,.577]),'#fff',.82*q,1);
-  for(const s of [-1,1])for(const v of [-1,1])line([[s*.72,.12+v*.441,.57],[s*.801,.12+v*.441,.57],[s*.801,.12+v*.362,.57]],blue,.86,1.4);
+ section(2);
+ block([0,.144,z+.031],[1.28,.72,.019],3550,2,virtual);
+ for(const x of [-.45,.45])tube([x,-.206,z+.03],[x*1.14,-.318,z+.03],.016,.02,130,1,virtual);
+ // Intersect sight lines with the handset so rear fingertips cannot show
+ // through the display. The virtual TV disappears when viewing the back.
+ function thumbClear(x,y,depth,ex,ey,ez){
+  if(ez<.62)return 1;
+  const t=(.52-depth)/(ez-depth),u=x+t*(ex-x),v=y+t*(ey-y)-(u<0?.069:0);
+  const a=sat((abs(u)-.942)*2.25+(.128-v)*3.24);
+  const dist=hypot(abs(u)-(.942+.202*a),v-(.128-.345*a));
+  return smooth((dist-.074-.039*a)/.023)
+ }
+ occlusion((part,x,y,depth,ex,ey,ez)=>{
+  if(part===2)return smooth((ez-z)*.7);
+  if(part===3&&ez>z)return thumbClear(x,y,depth,ex,ey,ez);
+  if(!((part===1&&ez>z&&depth<z)||(part===4&&ez<z&&depth>z)))return 1;
+  const t=(z-depth)/(ez-depth);
+  const dx=max(0,abs(mix(x,ex,t))-half+corner),dy=max(0,abs(mix(y,ey,t)-cy)-top+corner);
+  return smooth((hypot(dx,dy)-corner)/.024)
+ });
+ draw(({line,label},q,slide,flash,eyeZ,eyeX,eyeY)=>{
+  function outline(inset){
+   let stroke=[];
+   for(const p of path(260,u=>rim(u,inset,z+.049))){
+    if(thumbClear(...p,eyeX,eyeY,eyeZ)>.58)stroke.push(p);
+    else if(stroke.length){line(stroke,navy,.85,1.1);stroke=[]}
+   }
+   if(stroke.length)line(stroke,navy,.85,1.1)
+  }
+  outline(0);
+  if(eyeZ<=z)return;
+  outline(.043);
+  for(const side of [-1,1]){
+   const offset=side<0?.069:0;
+   line(path(24,u=>{
+    const a=u*T,x=.046*cos(a),y=.063*sin(a);
+    return [side*(.969+x*.86-y*.51),.09+offset+x*.51+y*.86,.577]
+   }),navy,.61,.92)
+  }
+  line(rect(0,.144,z+.047,1.28,.72),navy,q,1.65);
+  for(let i=0;i<6;i++)line(path(46,u=>[-.626+1.252*u,.12+.145*sin(u*5+i*.24)+i*.027,z+.049]),'#fff',.82*q,1);
+  for(const s of [-1,1])for(const v of [-1,1])line([[s*.683,.12+v*.408,z+.052],[s*.75,.12+v*.408,z+.052],[s*.75,.12+v*.34,z+.052]],blue,.86,1.34);
+  line([[-.34,-.342,z+.054],[.34,-.342,z+.054]],navy,.63,1.68);
   label([0,1.039,0],q<.5?'빈 벽|Empty wall':'휴대폰 속 TV|TV in the phone view',q<.5?navy:blue)
  })
 }
@@ -491,54 +581,118 @@ function cloth({oval,dot,tilt,draw,motion}){
   }
  })
 }
+// Three poses share the same pattern coordinates. Close the seams before
+// gravity pulls the loose fabric down. The small rebound vanishes at rest.
+function garmentPhase(q){
+ const sew=smooth(q/.47);
+ const fall=sat((q-.47)/.53),drop=smooth(fall*1.38)+.092*sin(PI*fall*2.5)*sin(PI*fall)**2;
+ return [1-sew,sew-drop,drop]
+}
 function garment({oval,tube,draw,dot,tilt}){
- tilt(-.07);
- // A dress form with articulated limbs, base layer and trousers.
- oval([0,.97,0],[.18,.237,.188],1350,4);
- oval([0,.929,.166],[.032,.049,.046],70,0);
- tube([0,.66,0],[0,.85,0],.116,.099,390);
- tube([0,.591,0],[0,-.201,0],.289,.229,1960,0);
- oval([0,-.25,0],[.288,.188,.188],740,1);
+ tilt(-.245,.065);
+ // T pose. Shoulder, elbow and wrist share the sleeve's horizontal axis.
+ const axis=.525;
+ oval([0,.967,0],[.157,.212,.173],1010,4);
+ oval([0,.927,.16],[.028,.043,.037],59,0);
+ tube([0,.625,0],[0,.842,0],.108,.084,300);
+ tube([0,.58,0],[0,-.21,0],.238,.193,930,5);
+ oval([0,.551,0],[.34,.108,.16],440,5);
+ oval([0,-.234,0],[.252,.147,.165],518,4);
  for(const s of [-1,1]){
-  oval([s*.171,.953,0],[.023,.05,.042],72);
-  oval([s*.296,.551,0],[.124,.127,.122],305);
-  tube([s*.301,.551,0],[s*.494,.166,0],.11,.081,615,4);
-  tube([s*.494,.166,0],[s*.585,-.225,.077],.085,.046,493,4);
-  oval([s*.59,-.293,.08],[.064,.104,.055],220);
-  tube([s*.135,-.26,0],[s*.162,-.737,.011],.145,.098,865,1);
-  tube([s*.162,-.733,.011],[s*.188,-1.15,-.026],.098,.065,665,1);
-  oval([s*.188,-1.177,.034],[.092,.063,.17],284,1)
+  oval([s*.154,.95,0],[.023,.043,.029],54);
+  oval([s*.306,axis,0],[.11,.102,.108],210,0);
+  tube([s*.31,axis,0],[s*.745,axis,0],.093,.073,435,0);
+  tube([s*.743,axis,0],[s*1.104,axis,0],.079,.045,484,4);
+  oval([s*1.172,axis,.008],[.099,.037,.071],173,0);
+  for(let j=0;j<4;j++)tube([s*1.22,axis,.044-.031*j],[s*(1.326-.014*(j-1)**2),axis-.008,.055-.038*j],.018,.013,42,0);
+  tube([s*1.141,axis,.047],[s*1.214,axis-.019,.11],.027,.018,67,0);
+  tube([s*.125,-.25,0],[s*.163,-.738,.013],.124,.088,756,1);
+  tube([s*.163,-.738,.013],[s*.187,-1.136,-.021],.088,.056,572,1);
+  oval([s*.187,-1.173,.029],[.086,.052,.151],228,1)
  }
- function pattern(s,sleeve,u,v){
-  const a=PI*u/2,neck=max(0,1-(u/.374)**2);
-  const shoulder=.696-.097*abs(u)-neck*(s>0?.136:.06);
-  const y=mix(shoulder,-.293,v),fold=.014*sin(14*a+v*5)*v+.014*sin(v*26+a*4)*v**3;
-  if(!sleeve){
-   const w=.336+.067*max(0,1-v*3)-.041*sin(v*PI);
-   const src=[s*1.22+u*(.411-.068*Math.exp(-((v-.24)**2)/.016)),y-.19,.14];
-   const dst=[sin(a)*(w+fold),y+.023*sin(a*6)*v**5,s*cos(a)*(.298-.046*v+fold)];
-   return [src,dst]
+ // Each half armhole runs from shoulder (v=0) to underarm (v=1).
+ // Reuse those exact points on both pieces once the stitches close.
+ function armhole(side,face,v,k,sleeve){
+  const angle=v*PI,open=k===0,rest=k===2;
+  const x=open?(sleeve?.704:.405):rest?.312:.355;
+  const ry=open?.203:rest?.158:.185,rz=open?.226:rest?.167:.195;
+  const y=axis+(rest?-.035:.024)+ry*cos(angle);
+  return [side*(x+.021*cos(angle)),y,face*(rz*sin(angle)+(open&&!sleeve?.095:0))]
+ }
+ function bodice(face,u,v,k){
+  const open=k===0,rest=k===2,side=u<0?-1:1,a=abs(u),phi=PI*u*.5;
+  const width=open?.405:rest?.312:.355;
+  const clear=open?.095:0;
+  const neck=1-smooth((a-.08)/.34);
+  const seam=armhole(side,face,0,k,false);
+  const collar=[u*(width+.021),seam[1]+.044*(1-a)-neck*(face>0?.103:.027),face*(clear+neck*.127)];
+  const pit=armhole(side,face,1,k,false);
+  const chest=[sin(phi)*(width-.021),pit[1],face*(clear+cos(phi)*(open?.28:rest?.264:.307))];
+  if(v<=.36){
+   const f=v/.36,arc=armhole(side,face,f,k,false);
+   const p=lerp(collar,chest,f);
+   const edge=lerp(seam,pit,f);
+   // A curved sleeve opening, with a gently rounded chest either side.
+   for(let j=0;j<3;j++)p[j]+=(arc[j]-edge[j])*a*a;
+   p[2]+=face*.112*(1-a*a)*sin(f*PI);
+   return p
   }
-  const angle=PI*u;
-  return [[s*1.277+u*(.286+.064*v),.977-.104*u*u-v*.306,.12],
-   [s*(.298+v*.156+.155*cos(angle)),.558-v*.302+.093*cos(angle),.165*sin(angle)]]
+  const f=(v-.36)/.64;
+  const ripple=rest?f*(.016*sin(12*phi+3*f)+.009*cos(23*phi-4*f))+.014*f*f*sin(25*f+3*phi):0;
+  const r=width-.021+f*.012-(rest?.039*sin(PI*f):0)+ripple;
+  const hem=rest?-.327+.023*sin(5*phi)+.014*cos(8*phi):-.102;
+  return [r*sin(phi),mix(pit[1],hem,f),face*(clear+cos(phi)*(open?.28:rest?.264+ripple-.033*f:.307))]
  }
- for(const s of [-1,1])for(const sleeve of [false,true]){
-  const n=sleeve?34:66,m=sleeve?30:67;
-  for(let i=0;i<n;i++)for(let j=0;j<m;j++){
-   const u=i/(n-1)*2-1,v=j/(m-1),[p,b]=pattern(s,sleeve,u,v);
-   const seam=i===0||j===0||i===n-1||j===m-1;
-   dot(p,seam||v>.912&&v<.953?1:2,.28*sin(u*12+v*2),b,1,s<0&&!sleeve?.71:1,sleeve?.09:.17*v,sleeve?.07:.142)
+ function sleeve(side,face,u,v,k){
+  const root=armhole(side,face,v,k,true),theta=v*PI;
+  const cuff=[side*(k===0?.99:k===1?.714:.664),axis+(k===2?-.058:.024)+(k===2?.147:.2)*cos(theta),
+   face*((k===2?.146:.197)*sin(theta)+(k===0?.067*v**4:0))];
+  const p=lerp(root,cuff,u);
+  if(k===0)p[2]+=face*.067*v**4*(1-u);
+  if(k===2){
+   const wrinkle=.013*sin(14*u+2*theta)*sin(u*PI);
+   p[1]+=.004*sin(PI*u)+cos(theta)*wrinkle;
+   p[2]+=face*sin(theta)*wrinkle;
+   p[0]+=side*.017*u*u*cos(3*theta)
+  }
+  return p
+ }
+ // The same pattern function drives the grains and the visible seam lines.
+ const pieces=[];
+ for(const face of [-1,1]){
+  pieces.push({fn:(u,v,k)=>bodice(face,2*u-1,v,k),m:65,n:73,body:true,face});
+  for(const side of [-1,1])pieces.push({fn:(u,v,k)=>sleeve(side,face,u,v,k),m:29,n:37,face})
+ }
+ for(const {fn,m,n,body,face} of pieces){
+  for(let i=0;i<m;i++)for(let j=0;j<n;j++){
+   const u=i/(m-1),v=j/(n-1);
+   const seam=i===0||j===0||i===m-1||j===n-1;
+   const trim=(body?v:u)>.94;
+   dot(fn(u,v,0),seam?1:trim?3:2,.21*cos((body?u:v)*T)+.065*face,
+    fn(u,v,2),.94,.94,0,0,0,fn(u,v,1))
   }
  }
  draw(({line},q)=>{
-  for(const s of [-1,1])for(const sleeve of [false,true]){
-   const P=(u,v)=>{
-    const [a,b]=pattern(s,sleeve,u,v),d=sleeve?.09:.17*v,k=smooth((q-d)/(1-d));
-    const p=lerp(a,b,k);p[1]+=4*k*(1-k)*(sleeve?.07:.142);return p
-   };
-   for(const v of [0,.948,1])line(path(60,u=>P(2*u-1,v)),navy,s<0?.51:.81,1,v===.948);
-   for(const u of [-1,1])line(path(40,v=>P(u,v)),navy,.6)
+  const weights=garmentPhase(q);
+  const point=(fn,u,v)=>{
+   const a=fn(u,v,0),b=fn(u,v,1),c=fn(u,v,2);
+   return a.map((x,i)=>x*weights[0]+b[i]*weights[1]+c[i]*weights[2])
+  };
+  for(const {fn,body,face} of pieces){
+   const opacity=face===1?.89:.38;
+   for(const u of [0,1])line(path(44,v=>point(fn,u,v)),navy,opacity,.93);
+   for(const v of [0,1])line(path(44,u=>point(fn,u,v)),navy,opacity,1.04);
+   line(path(48,r=>point(fn,body?r:.94,body?.94:r)),navy,opacity*.79,.86,true)
+  }
+  if(weights[0]>.01)for(const side of [-1,1]){
+   for(let i=0;i<=4;i++){
+    const v=i/4;
+    const a=point((u,v,k)=>bodice(1,side,v*.36,k),0,v);
+    const b=point((u,v,k)=>sleeve(side,1,0,v,k),0,v);
+    line([a,b],blue,.9*weights[0],1.1,true);
+    const y=.38+.61*v;
+    line([point((u,v,k)=>bodice(1,u,v,k),side,y),point((u,v,k)=>bodice(-1,u,v,k),side,y)],blue,.75*weights[0],1,true)
+   }
   }
  })
 }

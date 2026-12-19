@@ -364,6 +364,7 @@ function paint(){
  const a=yaw*(1-tv)+lookX+(aShape.baseYaw||0)*u+(bShape.baseYaw||0)*t;
  const b=tiltAngle*(1-tv)+lookY+(aShape.basePitch||0)*u+(bShape.basePitch||0)*t;
  const ca=cos(a),sa=sin(a),ct=cos(b),st=sin(b);
+ const eyeX=-8*sa*ct,eyeY=8*st,eyeZ=8*ca*ct;
  const reveal=limit((abs(yaw)+abs(tiltAngle))*(1-hand-tv)*1.6);
  const scale=S*(.92+.132*hand-.16*blend),cx=W*.5,cy=(H-25)*(.499-.065*hand);
  bits.fill(0);depth.fill(-10);
@@ -371,6 +372,7 @@ function paint(){
  for(let i=0,j=0,k=0,l=0;i<count;i++,j+=3,k+=4,l+=6){
   let x=aShape.xyz[j]*u+bShape.xyz[j]*t,y=aShape.xyz[j+1]*u+bShape.xyz[j+1]*t,z=aShape.xyz[j+2]*u+bShape.xyz[j+2]*t,fade=1;
   fade=(aShape.opacity?.[i]??1)*u+(bShape.opacity?.[i]??1)*t;
+  if(shape.occlude)fade*=1-gain*(1-shape.occlude(shape.parts[i],x,y,z,eyeX,eyeY,eyeZ));
   if(hand){
    fade*=1-hand*ease(limit((-y-.32)/.66));
    if(noise[l+2]<.25){
@@ -424,7 +426,7 @@ function paint(){
    const Z=z*ca-x*sa,r=scale*8/(8-Z*ct-y*st);
    return [cx+(x*ca+z*sa)*r,cy-(y*ct-Z*st)*r]
   };
-  shape.draw(ctx,project,scale,1-ease(limit(min(t,u)*3.8)),translateScene,green)
+  shape.draw(ctx,project,scale,1-ease(limit(min(t,u)*3.8)),translateScene,green,eyeZ,eyeX,eyeY)
  }
  mirrorStudy();
  // Continue fading even when a drag has stopped the idle camera.
@@ -460,7 +462,7 @@ function updateReadout(){
  chip.querySelector('b').textContent=t(after?'보정 후|After':'보정 전|Before');
  chip.querySelector('span').textContent=t(after?'오차 5px 미만|Error < 5px':'오차 20px 초과|Error > 20px');
 }
-function changeView(value,duration=320){
+function changeView(value,duration=shownId==='shirt'?650:320){
  if(!value)correctedAt=-Infinity;
  Studio.setStep(shownId,value,duration);updateReadout()
 }
@@ -477,8 +479,10 @@ function cueCompare(){
   if(!canCompare()||!orbit.visible||document.hidden||holding||peek||reduce.matches)return;
   justEntered=false;
   freezePose();
-  changeView(1-(Studio.states[shownId]||0),transitionDuration);
-  freePose(transitionDuration);
+  // Allow separate beats for stitching and settling without changing the loop interval.
+  const duration=shownId==='shirt'?1320:transitionDuration;
+  changeView(1-(Studio.states[shownId]||0),duration);
+  freePose(duration);
   cueCompare()
  },justEntered?entryDelay:compareInterval)
 }
