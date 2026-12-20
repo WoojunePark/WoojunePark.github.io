@@ -1,7 +1,7 @@
 {
   "schema_version": "final-offer.site-public/v1",
-  "updated": "2026-12-19",
-  "content_hash": "sha256:715ac59925fdc56c4d613351cc7252851d0b5b5854691beeeda58c4d4251dfad",
+  "updated": "2026-12-21",
+  "content_hash": "sha256:770905d44bbc9125ab8840a5cf29a6798bf9dfe42e68fb1b9c0fdf46fbcbc07e",
   "site": {
     "url": "https://woojunepark.github.io",
     "cv_file_prefix": "CV_Woojune_Park",
@@ -35,7 +35,7 @@
   },
   "about": [
     {
-      "text": "I am a Senior Researcher in XR Standards at LG Electronics, building NEXA ONE to turn product design files into 3D Gaussian Splatting training data using exact camera poses and 3D points instead of structure-from-motion. With method and parameters unchanged, its point clouds raised average PSNR from 37.74 to 39.27 dB with NVIDIA NuRec (3DGUT) and from 34.63 to 38.00 dB with Postshot on 5 appliance datasets."
+      "text": "I am a Senior Researcher in XR Standards at LG Electronics, building NEXA ONE to turn product design files into 3D Gaussian Splatting training data using exact camera poses and 3D points instead of structure-from-motion. With method and parameters unchanged, its point clouds raised average PSNR from 37.74 to 39.27 dB with NVIDIA NuRec (3DGUT) and from 34.63 to 38.00 dB with Postshot on LG appliance datasets."
     },
     {
       "text": "My work also spans synthetic ground-truth labels and simulation / 3D VQA systems, target-less CLOiD camera calibration that cut projection error from over 20 px to under 5 px, and MCP / LangGraph LLM agents whose \"optimize for web\" test reduced a 207.54 MB asset to 4.80 MB in one iteration."
@@ -55,7 +55,7 @@
           "to": "present",
           "bullets": [
             {
-              "text": "Built NEXA ONE, a 3ds Max plugin that turns product design scenes into 3D Gaussian Splatting training datasets using exact camera poses and 3D points instead of structure-from-motion. On 5 appliance datasets, NEXA point clouds raised average PSNR from 37.74 to 39.27 dB with NVIDIA NuRec (3DGUT) and from 34.63 to 38.00 dB with Postshot, with method and parameters unchanged."
+              "text": "Built NEXA ONE, a 3ds Max plugin that turns product design scenes into 3D Gaussian Splatting training datasets using exact camera poses and 3D points instead of structure-from-motion. On LG appliance datasets, NEXA point clouds raised average PSNR from 37.74 to 39.27 dB with NVIDIA NuRec (3DGUT) and from 34.63 to 38.00 dB with Postshot, with method and parameters unchanged."
             },
             {
               "text": "Calibrated the uncalibrated head RGB cameras of LG's CLOiD humanoid robot without a calibration target: SAM2 arm segmentation, forward-kinematics pose initialization, and optimization of 5 distortion and 6 pose parameters against the robot's 3D model cut projection error from over 20 px to under 5 px."
@@ -95,7 +95,7 @@
               "text": "Built 3DGTP AUTO, a Python tool for headless 3ds Max preprocessing, V-Ray-to-PBR conversion, preset-driven mesh and texture optimization with combinatorial parameter sweeps, and Blender post-processing to GLB and USDZ. Wrote a screen-image replacement script with automatic inspection renders and used it to update 136 TV assets, each checked in iPhone AR."
             },
             {
-              "text": "Built an interactive display demo with 3D Gaussian Splatting reconstructed from V-Ray renders, integrating HTC Vive tracking with Unreal Engine 5 nDisplay for real-time parallax; rendered in real time at 4K and presented to executive leadership. The V-Ray baseline takes about 40 minutes per frame on average."
+              "text": "Built an interactive display demo with 3D Gaussian Splatting reconstructed from V-Ray renders, integrating HTC Vive tracking with Unreal Engine 5 nDisplay for real-time parallax; rendered in real time at 4K and demonstrated to executives at LG’s A2X Center and Design Center. The V-Ray baseline takes about 40 minutes per frame on average."
             }
           ]
         },
@@ -509,7 +509,7 @@
       "summary": "NEXA ONE turns product design scenes into 3D Gaussian Splatting training datasets, exporting exact camera poses and 3D points instead of structure-from-motion. Structure-from-motion fails on repetitive and textureless surfaces; it failed on a massage-chair scene, while NEXA removes that estimation step.",
       "bullets": [
         {
-          "text": "Showed NEXA point clouds are a drop-in input upgrade: on 5 appliance datasets with method and parameters unchanged, average PSNR rose from 37.74 to 39.27 dB with NVIDIA NuRec (3DGUT) and from 34.63 to 38.00 dB with Postshot."
+          "text": "Showed NEXA point clouds are a drop-in input upgrade: on LG appliance datasets with method and parameters unchanged, average PSNR rose from 37.74 to 39.27 dB with NVIDIA NuRec (3DGUT) and from 34.63 to 38.00 dB with Postshot."
         },
         {
           "text": "Built the 3ds Max plugin with automatic camera trajectories, exact camera poses and renderer-derived intrinsics exported in COLMAP format, point-cloud initialization, live camera previews and a non-blocking batch render loop for V-Ray CPU/GPU and scanline."
@@ -549,12 +549,12 @@
         "hero": {
           "number": "39.27 dB",
           "text": "average PSNR with NVIDIA NuRec (3DGUT), up from 37.74 dB, with NEXA point clouds as the input",
-          "note": "5 appliance datasets, method and parameters unchanged."
+          "note": "LG appliance datasets, method and parameters unchanged."
         },
         "facts": [
           {
             "number": "38.00 dB",
-            "text": "with Postshot, up from 34.63 dB, on the same 5 datasets"
+            "text": "with Postshot, up from 34.63 dB, on the same datasets"
           },
           {
             "number": "No SfM",
@@ -616,12 +616,12 @@
               {
                 "when": "2026-06",
                 "title": "NVIDIA NuRec (3DGUT): average PSNR from 37.74 to 39.27 dB.",
-                "text": "5 appliance datasets, method and parameters unchanged; NEXA point clouds as a drop-in input upgrade."
+                "text": "LG appliance datasets, method and parameters unchanged; NEXA point clouds as a drop-in input upgrade."
               },
               {
                 "when": "2026-06",
                 "title": "Postshot: average PSNR from 34.63 to 38.00 dB.",
-                "text": "The same 5 appliance datasets, method and parameters unchanged."
+                "text": "The same LG appliance datasets, method and parameters unchanged."
               }
             ]
           },
@@ -951,7 +951,7 @@
           "text": "Rendered in real time at 4K, at a quality comparable to V-Ray output that takes about 40 minutes per frame on average."
         },
         {
-          "text": "Presented to executive leadership."
+          "text": "Refined the demo over several presentations to executives at LG’s A2X Center and Design Center."
         },
         {
           "text": "Built the viewer-tracked demo with Live Link tracking into an nDisplay in-camera-VFX setup driven through Switchboard, with the virtual scene calibrated to the measured screen."
@@ -1289,9 +1289,9 @@
         "title": "설계 파일에 이미 있는 정보를 썼습니다",
         "paragraphs": [
           "무늬가 없는 가전 표면은 사진만으로 카메라 위치를 추정하기 어렵습니다. 3ds Max용 플러그인 NEXA ONE을 만들어 설계 파일에서 정확한 카메라 위치와 표면의 점을 뽑아 3D Gaussian Splatting 학습에 썼습니다.",
-          "가전 데이터셋 5개에서 학습 설정을 유지하고 입력 점군만 바꾸자 NuRec의 평균 PSNR이 37.74 dB에서 39.27 dB로 올랐습니다."
+          "LG 가전 데이터셋에서 학습 설정을 유지하고 입력 점군만 바꾸자 NuRec의 평균 PSNR이 37.74 dB에서 39.27 dB로 올랐습니다."
         ],
-        "result": "5개 데이터셋 평균 PSNR 37.74 → 39.27 dB"
+        "result": "LG 가전 데이터셋 평균 PSNR 37.74 → 39.27 dB"
       },
       "en": {
         "heading": "NEXA ONE for 3D appliance reconstruction",
@@ -1299,9 +1299,9 @@
         "title": "What if we already know the camera poses?",
         "paragraphs": [
           "A smooth surface gives a camera solver few landmarks. I built a 3ds Max plugin that reads exact camera poses and samples visible surfaces directly from CAD for 3D Gaussian Splatting.",
-          "Across 5 appliance datasets, switching to these point clouds raised average NuRec PSNR from 37.74 to 39.27 dB with the training settings unchanged."
+          "Across LG appliance datasets, switching to these point clouds raised average NuRec PSNR from 37.74 to 39.27 dB with the training settings unchanged."
         ],
-        "result": "Mean PSNR on 5 datasets 37.74 → 39.27 dB"
+        "result": "Mean PSNR on LG appliance datasets 37.74 → 39.27 dB"
       },
       "link": "nexa",
       "mesh": false
@@ -1366,9 +1366,9 @@
         "title": "화면을 창문처럼 만들기",
         "paragraphs": [
           "V-Ray로 만든 이미지에서 3DGS 장면을 복원했습니다. Vive Tracker로 관람자의 위치를 읽고 Unreal Engine의 가상 카메라를 움직여, 사람이 고개를 옮길 때마다 화면 속 시점도 달라지게 했습니다.",
-          "4K 화면에서 실시간으로 시차를 보여 주는 데모를 만든 뒤 두 화면 구성으로 확장했습니다."
+          "A2X센터와 디자인센터 임원들에게 4K 실시간 시차 효과를 여러 차례 시연하며 데모를 개선했습니다."
         ],
-        "result": "4K 실시간 시연 · 두 화면으로 확장"
+        "result": "A2X센터·디자인센터 임원 대상 4K 실시간 시연"
       },
       "en": {
         "heading": "Head-tracked 3D display",
@@ -1376,9 +1376,9 @@
         "title": "A screen that behaves like a window",
         "paragraphs": [
           "I reconstructed a scene from V-Ray renders with 3D Gaussian Splatting. Live tracking from an HTC Vive tracker moved the virtual camera in Unreal Engine as the viewer moved.",
-          "The demo rendered real-time parallax at 4K. I later rebuilt it for a two-display setup as well."
+          "I refined the real-time 4K parallax demo over several presentations to executives at LG’s A2X Center and Design Center."
         ],
-        "result": "Real-time 4K demo · Extended to two displays"
+        "result": "Real-time 4K demo for A2X and Design Center executives"
       },
       "link": "",
       "mesh": false
@@ -1830,7 +1830,7 @@
       ],
       "nexa": [
         "NEXA ONE|NEXA ONE",
-        "PSNR +1.53 dB · 5개 데이터셋|PSNR +1.53 dB · 5 datasets"
+        "LG 가전 데이터셋 · PSNR +1.53 dB|LG appliance datasets · PSNR +1.53 dB"
       ],
       "robot": [
         "로봇 카메라|Robot camera",
@@ -1842,7 +1842,7 @@
       ],
       "display": [
         "실시간 시차|Head tracking",
-        "4K · 두 화면|4K · dual display"
+        "4K 실시간 시연 · 임원 대상|Live 4K demo for executives"
       ],
       "mesh": [
         "메시 경량화|Mesh optimization",
@@ -1957,7 +1957,7 @@
         ],
         [
           "검증|Test",
-          "가전 데이터셋 5개에서 학습 설정을 유지한 채 입력 점군만 교체했습니다. NuRec 평균 PSNR이 37.74 dB에서 39.27 dB로 올랐습니다.|Holding training settings fixed across five datasets, changing only the input points raised mean NuRec PSNR from 37.74 to 39.27 dB."
+          "LG 가전 데이터셋에서 학습 설정을 유지한 채 입력 점군만 교체했습니다. NuRec 평균 PSNR이 37.74 dB에서 39.27 dB로 올랐습니다.|Holding training settings fixed across LG appliance datasets, changing only the input points raised mean NuRec PSNR from 37.74 to 39.27 dB."
         ]
       ],
       "display": [
@@ -1972,7 +1972,7 @@
         ],
         [
           "시연|Demo",
-          "V-Ray 렌더로 만든 3DGS 장면을 4K에서 실시간으로 시연하고 두 화면으로 확장했습니다. 여기서는 가전 모형으로 한 화면의 시차를 재현합니다.|The 4K demo used a 3DGS scene built from V-Ray renders and later expanded to two screens. This illustration shows parallax on one display."
+          "V-Ray 렌더로 복원한 3DGS 장면을 A2X센터와 디자인센터 임원들에게 여러 차례 시연했습니다. 위 모형은 고개를 움직일 때 화면 속 가전의 옆면이 어떻게 드러나는지 보여 줍니다.|I demonstrated the 3DGS scene reconstructed from V-Ray renders to executives at LG’s A2X Center and Design Center on several occasions. The model shows how moving your head reveals the side of the appliance."
         ]
       ]
     },

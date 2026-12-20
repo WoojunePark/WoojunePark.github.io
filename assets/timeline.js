@@ -1448,11 +1448,11 @@ const studies=home.studies||{
  nexa:['입력 점군만 바꾼 비교 실험|Changing only the input points',
  ['문제|Problem','무늬가 없는 가전 표면에서는 사진끼리 같은 지점을 찾기가 어렵습니다.|Featureless appliance surfaces make it hard to match points between images.'],
  ['설계|Design','3ds Max 플러그인으로 설계 파일에서 카메라 위치와 표면 점을 직접 추출했습니다.|I built a 3ds Max plugin to obtain camera poses and surface points from the original design.'],
- ['검증|Test','가전 데이터셋 5개에서 학습 설정을 유지한 채 입력 점군만 교체했습니다. NuRec 평균 PSNR이 37.74 dB에서 39.27 dB로 올랐습니다.|Holding training settings fixed across five datasets, changing only the input points raised mean NuRec PSNR from 37.74 to 39.27 dB.']],
+ ['검증|Test','LG 가전 데이터셋에서 학습 설정을 유지한 채 입력 점군만 교체했습니다. NuRec 평균 PSNR이 37.74 dB에서 39.27 dB로 올랐습니다.|Holding training settings fixed across LG appliance datasets, changing only the input points raised mean NuRec PSNR from 37.74 to 39.27 dB.']],
  display:['평면 TV 안에 깊이가 생기는 원리|How a flat screen shows depth',
  ['시점 추적|Tracking','TV 위 양쪽 모서리에 베이스 스테이션을 설치하고 VIVE Tracker의 위치를 관람자의 시점으로 사용합니다.|Two base stations sit on the top corners of the TV. The VIVE Tracker position represents the viewer’s eye.'],
  ['투영|Projection','Unreal Engine의 가상 카메라가 관람자의 위치를 따라갑니다. 화면 모서리는 그대로 두고 그 창 너머의 물체가 보이는 방향을 바꿉니다.|A virtual camera in Unreal Engine follows the viewer. The screen edges stay fixed as the view into the space beyond them changes.'],
- ['시연|Demo','V-Ray 렌더로 만든 3DGS 장면을 4K에서 실시간으로 시연하고 두 화면으로 확장했습니다. 여기서는 가전 모형으로 한 화면의 시차를 재현합니다.|The 4K demo used a 3DGS scene built from V-Ray renders and later expanded to two screens. This illustration shows parallax on one display.']]
+ ['시연|Demo','V-Ray 렌더로 복원한 3DGS 장면을 A2X센터와 디자인센터 임원들에게 여러 차례 시연했습니다. 위 모형은 고개를 움직일 때 화면 속 가전의 옆면이 어떻게 드러나는지 보여 줍니다.|I demonstrated the 3DGS scene reconstructed from V-Ray renders to executives at LG’s A2X Center and Design Center on several occasions. The model shows how moving your head reveals the side of the appliance.']]
 };
 const topTools=document.createElement('div'),studyBtn=document.createElement('button');
 topTools.className='model-tools';studyBtn.className='study-open';$('.stage').append(topTools);$('.actions').append(studyBtn);
@@ -1553,7 +1553,7 @@ if(home.lead)jump.firstChild.dataset.i=home.lead;
 for(const id of roles[Object.hasOwn(roles,focusKey)?focusKey:'applied-ai']){
  const b=document.createElement('button'),item=work[byId(id)];
  const h={agent:'경량화 에이전트|Optimization agent',ar:'LG.com 모바일 AR|LG.com mobile AR',nexa:'NEXA ONE',robot:'로봇 카메라|Robot camera',mosaic:'MosaicMVS',display:'실시간 시차|Head tracking',mesh:'메시 경량화|Mesh optimization',cloth:'의상 시뮬레이션|Cloth simulation'};
- const v={agent:'207.54 → 4.80 MB · 테스트 1건|207.54 → 4.80 MB · one test',ar:'200여 개 모델|200+ models',nexa:'PSNR +1.53 dB · 5개 데이터셋|PSNR +1.53 dB · 5 datasets',robot:'20px 초과 → 5px 미만|>20 px → <5 px',mosaic:'IEEE TMM',display:'4K · 두 화면|4K · dual display'};
+ const v={agent:'207.54 → 4.80 MB · 테스트 1건|207.54 → 4.80 MB · one test',ar:'200여 개 모델|200+ models',nexa:'LG 가전 데이터셋 · PSNR +1.53 dB|LG appliance datasets · PSNR +1.53 dB',robot:'20px 초과 → 5px 미만|>20 px → <5 px',mosaic:'IEEE TMM',display:'4K 실시간 시연 · 임원 대상|Live 4K demo for executives'};
  const [title,caption]=home.cards?.[id]||[h[id],v[id]];
  b.innerHTML='<b data-i="'+esc(!title||title==='|'?item.heading:title)+'"></b><span data-i="'+esc(!caption||caption==='|'?item.intro:caption)+'"></span><i>↘</i>';
  b.onclick=()=>{choose(byId(id),false);setLink(id)};jump.lastChild.append(b)
