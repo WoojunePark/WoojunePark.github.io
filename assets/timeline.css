@@ -757,4 +757,6 @@ html:has(.study-dialog[open]){overflow:hidden}
 .stage .hold-hint.visible:not([data-scene="robot"]){transform:none}
 .stage .hold-hint:not([data-scene="robot"]) i{height:11px;width:11px}
 .stage:has(.hold-hint:not([data-scene="robot"])) .compare-state[aria-pressed=false] i{border-color:#7c899d}
+.stage .compare-state[aria-busy=true] i{border-color:#7c899d;background:transparent}
+.compare-state span:empty{display:none}
 @media(max-width:360px){.stage .compare-state{gap:4px;font-size:11px}}

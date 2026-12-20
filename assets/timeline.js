@@ -489,6 +489,7 @@ function paint(){
   const alpha=(1-ease(limit(min(t,u)*3.8)))*ease(abs(2*reset-1));
   shape.draw(ctx,project,scale,alpha,translateScene,green,eyeZ,eyeX,eyeY,reset<.5?dissolve.pose:undefined)
  }
+ updateReadout(reset);
  mirrorStudy();
  // Continue fading even when a drag has stopped the idle camera.
  if(pulse)requestPaint()
@@ -509,17 +510,38 @@ function freePose(delay=0){
  const release=()=>{pausePose=false;scheduleOrbit()};
  if(delay)resumePose=setTimeout(release,delay);else release()
 }
-function updateReadout(){
+// The requested step can lead the visible pose by more than two seconds.
+// Only settled frames carry endpoint measurements. During a dissolve the
+// captions change sides with the annotations at the midpoint.
+const progressCopy={
+ robot:'보정 중|Calibrating',views:'카메라 배치 중|Placing cameras',
+ nexa:'점군 복원 중|Reconstructing points',scene:'공간 구성 중|Generating room',
+ shirt:'의상 착용 중|Dressing avatar',sisr:'해상도 복원 중|Upscaling'
+};
+function updateReadout(reset=1){
  const chip=topTools.querySelector('.compare-state');if(!chip)return;
- const after=Studio.states[shownId]||0;
+ const pose=reset<.5?dissolve.pose:Studio.values[shownId]||0;
+ const forward=!!Studio.states[shownId];
+ const moving=pose>0&&pose<1;
+ const phase=moving?(forward?'forward':'back'):(pose===1?'after':'before');
+ if(chip.dataset.phase===phase)return;
+ chip.dataset.phase=phase;
+ const after=phase==='after';
  const labels=ProjectScenes.labels[shownId];
- chip.setAttribute('aria-pressed',String(!!after));
+ chip.setAttribute('aria-pressed',String(after));
+ chip.setAttribute('aria-busy',String(moving));
+ chip.setAttribute('aria-label',labels?t(labels[0])+' ↔ '+t(labels[2]):t('카메라 보정 적용|Apply camera calibration'));
+ if(moving){
+  const action=forward?progressCopy[shownId]:shownId==='robot'?'보정 해제 중|Removing correction':null;
+  chip.querySelector('b').textContent=action?t(action):t(labels[forward?0:2]);
+  chip.querySelector('span').textContent=action?'':'→ '+t(labels[forward?2:0]);
+  return
+ }
  if(labels){
   chip.querySelector('b').textContent=t(labels[after*2]);
   chip.querySelector('span').textContent=t(labels[after*2+1]);
-  chip.setAttribute('aria-label',t(labels[0])+' ↔ '+t(labels[2]));return
+  return
  }
- chip.setAttribute('aria-label',t('카메라 보정 적용|Apply camera calibration'));
  chip.querySelector('b').textContent=t(after?'보정 후|After':'보정 전|Before');
  chip.querySelector('span').textContent=t(after?'오차 5px 미만|Error < 5px':'오차 20px 초과|Error > 20px');
 }
@@ -530,7 +552,7 @@ function changeView(value,duration=['shirt','scene','views','nexa'].includes(sho
   duration=0
  }
  if(!value)correctedAt=-Infinity;
- Studio.setStep(shownId,value,duration);updateReadout()
+ Studio.setStep(shownId,value,duration)
 }
 function stopCue(){
  clearTimeout(compareTimer);compareTimer=0
@@ -1442,7 +1464,7 @@ function modelUI(id){
    const chip=document.createElement('button');chip.className='compare-state';
    chip.innerHTML='<i aria-hidden="true"></i><b></b><span></span><svg aria-hidden="true" viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h13l-3-3M16 12H3l3 3"/></svg>';
    chip.title=t('탭하여 전환 · 길게 눌러 비교|Tap to switch · Hold to compare');
-   chip.onclick=toggleCompare;topTools.append(chip);updateReadout()
+   chip.onclick=toggleCompare;topTools.append(chip);requestPaint()
  }
  const label=id==='display'?'좌우로 시점 이동, 탭으로 전환, 꾹 눌러 비교|Move side to side, tap to switch or hold to compare':
   comparison(id)?'탭으로 전환, 꾹 눌러 비교, 화살표 키로 회전|Tap to switch, hold to compare. Arrow keys rotate, space switches views':'화살표 키로 회전|Use arrow keys to rotate';
