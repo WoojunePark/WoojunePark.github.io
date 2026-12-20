@@ -266,7 +266,7 @@ $('.stage').append(hint);
 const orbit={time:0,last:0,frame:0,visible:false,manual:false,resume:0,yaw:0,tilt:0,viewer:-.76};
 const cameraIdleDelay=1200;
 function scheduleOrbit(){
- const ready=shape&&!pausePose&&orbit.visible&&!document.hidden&&!guide.open&&!reduce.matches&&
+ const ready=shape&&!pausePose&&orbit.visible&&!document.hidden&&!reduce.matches&&
   !orbit.manual&&(amount===0||amount===1);
  if(!ready){
   if(orbit.frame)cancelAnimationFrame(orbit.frame);
@@ -311,7 +311,7 @@ function takeCamera(){
  orbit.manual=true;
  scheduleOrbit()
 }
-function releaseCamera(){
+function releaseCamera(delay=cameraIdleDelay){
  if(!orbit.manual)return;
  clearTimeout(orbit.resume);
  orbit.resume=setTimeout(()=>{
@@ -321,7 +321,7 @@ function releaseCamera(){
   if(inTV())orbit.viewer=Studio.slide;
   orbit.time=orbit.last=0;
   scheduleOrbit()
- },cameraIdleDelay)
+ },delay)
 }
 new IntersectionObserver(([entry])=>{
  orbit.visible=entry.isIntersecting;scheduleOrbit();cueCompare()
@@ -365,8 +365,7 @@ function updateCloud(left,right,t){
  scheduleOrbit();cueCompare();
  const alpha=limit(1-min(t,1-t)*4);
  $('.model-tools').style.opacity=String(alpha);
- $('.stage .actions').style.opacity=String(alpha);
- $('.model-tools').inert=$('.stage .actions').inert=alpha<.15;
+ $('.model-tools').inert=alpha<.15;
  paint()
 }
 function requestPaint(){if(!drawPending)drawPending=requestAnimationFrame(paint)}
@@ -412,7 +411,7 @@ function paint(){
  // Fade the camera out before the midpoint, where the next model takes over.
  const gain=1-ease(limit(min(t,u)*2));
  const yaw=turn*gain,tiltAngle=pitch*gain;
- const slide=orbit.manual||guide.open||reduce.matches?Studio?.slide||0:viewerOffset();
+ const slide=orbit.manual||reduce.matches?Studio?.slide||0:viewerOffset();
  const pose=obj=>obj.pose?.(values[obj.id]||0,slide);
  if(u)pose(aShape);
  if(t)pose(bShape);
@@ -490,7 +489,6 @@ function paint(){
   shape.draw(ctx,project,scale,alpha,translateScene,green,eyeZ,eyeX,eyeY,reset<.5?dissolve.pose:undefined)
  }
  updateReadout(reset);
- mirrorStudy();
  // Continue fading even when a drag has stopped the idle camera.
  if(pulse)requestPaint()
 }
@@ -501,7 +499,7 @@ function rotate(a,b){
  pitch=inHead()?limit(b,-.19,.19):limit(b,-1.12,1.12);
  requestPaint()
 }
-const canCompare=()=>comparison(shownId)&&!between()&&!guide.open;
+const canCompare=()=>comparison(shownId)&&!between();
 function freezePose(){
  clearTimeout(resumePose);pausePose=true;scheduleOrbit()
 }
@@ -974,7 +972,7 @@ function closeDetail(){
  cardMotion.onfinish=finish
 }
 read.onclick=()=>{if(detail.classList.contains('expanded'))closeDetail();else choose(active,true)};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!guide.open){if(detail.classList.contains('expanded')){closeDetail()}else if(technology||field>=0)applyFilters();else if(papersOnly)applyFilters('',-1,active,false)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(detail.classList.contains('expanded')){closeDetail()}else if(technology||field>=0)applyFilters();else if(papersOnly)applyFilters('',-1,active,false)}});
 function select(i,force=false){
  if(active===i&&!force)return;
  if(active>=0)rows[active].firstChild.removeAttribute('aria-current');
@@ -993,6 +991,7 @@ function storyFor(i){
  const find=s=>el.querySelector(s);
  find('.topics').innerHTML=w.fields.map(k=>'<span>'+dot(k)+t(labels[k])+'</span>').join('')+(w.paper?'<span>'+penIcon+t(w.rank)+'</span>':'');
  find('h3').textContent=t(w.title);find('.words').innerHTML=t(w.detail).split('\n').map(p=>'<p>'+esc(p)+'</p>').join('');
+ if(studies[w.id]?.length>1)find('.words').after(buildStudy(w.id));
  find('.tools').innerHTML=(w.paper?'<p><strong>'+esc(w.tech)+'</strong>'+(w.note?' · '+t(w.note):'')+'</p>':'')+chips(w);
  const metric=indicators[w.id];
  if(metric){
@@ -1193,7 +1192,7 @@ function cancelLanding(){
 }
 function finishNearModel(j,k,t){
  const target=min(t,1-t);
- const interrupted=()=>holding||guide.open||filtering||jumpFrame||glide||
+ const interrupted=()=>holding||filtering||jumpFrame||glide||
   scrollFrame||abs(scrollY-shownY)>1||detail.classList.contains('expanded');
  restTimer=setTimeout(()=>{
   const start=performance.now(),from=restEdge;
@@ -1229,6 +1228,8 @@ function syncScroll(){
 }
 function updateHeader(){
  const overlap=scrollY-topY+glassBottom;
+ // While the intro is visible, keep the entire scrollable detail inside the viewport.
+ if(!mobile.matches)detail.style.setProperty('--intro-remaining',max(0,-overlap)+'px');
  headerGlass.classList.toggle('over-list',overlap>1)
 }
 function paintPosition(y){
@@ -1454,9 +1455,8 @@ const studies=home.studies||{
  ['투영|Projection','Unreal Engine의 가상 카메라가 관람자의 위치를 따라갑니다. 화면 모서리는 그대로 두고 그 창 너머의 물체가 보이는 방향을 바꿉니다.|A virtual camera in Unreal Engine follows the viewer. The screen edges stay fixed as the view into the space beyond them changes.'],
  ['시연|Demo','V-Ray 렌더로 복원한 3DGS 장면을 A2X센터와 디자인센터 임원들에게 여러 차례 시연했습니다. 위 모형은 고개를 움직일 때 화면 속 가전의 옆면이 어떻게 드러나는지 보여 줍니다.|I demonstrated the 3DGS scene reconstructed from V-Ray renders to executives at LG’s A2X Center and Design Center on several occasions. The model shows how moving your head reveals the side of the appliance.']]
 };
-const topTools=document.createElement('div'),studyBtn=document.createElement('button');
-topTools.className='model-tools';studyBtn.className='study-open';$('.stage').append(topTools);$('.actions').append(studyBtn);
-const guide=document.createElement('dialog');guide.className='study-dialog';guide.setAttribute('aria-labelledby','decision-name');document.body.append(guide);
+const topTools=document.createElement('div');
+topTools.className='model-tools';$('.stage').append(topTools);
 function modelUI(id){
  hint.dataset.scene=id;
  topTools.replaceChildren();topTools.hidden=!comparison(id);
@@ -1468,79 +1468,87 @@ function modelUI(id){
  }
  const label=id==='display'?'좌우로 시점 이동, 탭으로 전환, 꾹 눌러 비교|Move side to side, tap to switch or hold to compare':
   comparison(id)?'탭으로 전환, 꾹 눌러 비교, 화살표 키로 회전|Tap to switch, hold to compare. Arrow keys rotate, space switches views':'화살표 키로 회전|Use arrow keys to rotate';
- studyBtn.hidden=!studies[id];
- studyBtn.textContent=t(id==='display'?'작동 원리 ↗|How it works ↗':id==='agent'?'실행 과정 ↗|Walkthrough ↗':'판단 과정 ↗|Decisions ↗');
- studyBtn.onclick=()=>openStudy(id);
  canvas.setAttribute('aria-label',t(work[byId(id)].heading)+' · '+t(label))
 }
-function mirrorStudy(){
- if(!guide.open)return;
- const preview=guide.querySelector('canvas');
- if(!preview)return;
- if(preview.width!==canvas.width||preview.height!==canvas.height){
-  preview.width=canvas.width;preview.height=canvas.height
+// The walkthrough shares the project canvas. Paging holds the chosen view
+// for reading, then hands back to the normal comparison and camera timers.
+function showStudyPose(id,i,count){
+ if(!Studio||holding||peek||id!==shownId||between())return;
+ const readingTime=2*compareInterval;
+ stopCue();justEntered=false;
+ if(id==='display'){
+  takeCamera();Studio.move([-.74,.68,0][i]??0);releaseCamera(readingTime)
  }
- const c=preview.getContext('2d');c.clearRect(0,0,preview.width,preview.height);c.drawImage(canvas,0,0)
+ const after=id==='display'?i>0:id==='views'?i>1:i===count-1;
+ changeView(Number(after),reduce.matches?0:420);
+ requestPaint();cueCompare(readingTime)
 }
-function openStudy(id){
- if(guide.open)return;
- leaveCompare();
- const expanded=detail.classList.contains('expanded');
- if(!expanded&&(id!==work[active].id||amount>.005&&amount<.995))goTo(id);
- const previousStep=Studio?.states[id]??0,previousSlide=Studio?.slide;
- const originalY=detail.scrollTop;
- const restore=()=>{
-  if(Studio){
-   if(id==='display')Studio.move(previousSlide);
-   Studio.setStep(id,previousStep);
-   modelUI(id);
-  }
-  detail.scrollTop=originalY;
-  studyBtn.focus({preventScroll:true});scheduleOrbit();cueCompare()
- };
- guide.addEventListener('close',restore,{once:true});
+function buildStudy(id){
  const [title,...steps]=studies[id];
- guide.innerHTML='<div class="study-head"><h2 id="decision-name">'+esc(t(title))+'</h2><button class="dismiss" aria-label="'+t('닫기|Close')+'">×</button></div><div class="study-steps"></div><canvas class="study-preview" aria-hidden="true"></canvas><div class="study-body" aria-live="polite"></div><div class="study-nav"><span></span><button></button></div>';
- const bar=guide.querySelector('.study-steps'),close=guide.querySelector('.dismiss'),next=guide.querySelector('.study-nav button');
- let closing=false;
- const dismiss=()=>{
-  if(closing)return;
-  closing=true;
-  if(reduce.matches){guide.close();return}
-  guide.classList.add('exiting');
-  const finish=()=>{guide.classList.remove('exiting');guide.close()};
-  guide.animate([{transform:'none',opacity:1},{transform:'translateY(8px) scale(.986)',opacity:0}],
-    {duration:150,easing:'ease-in',fill:'forwards'}).finished.then(finish,finish)
- };
- close.onclick=dismiss;
- guide.oncancel=e=>{e.preventDefault();dismiss()};
- guide.onclick=e=>{if(e.target===guide){
-  const r=guide.getBoundingClientRect();
-  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismiss()
- }};
- let lastStep=-1;
- const set=i=>{
-  const [name,description]=steps[i];
-  const previous=lastStep;lastStep=i;
-  Array.from(bar.children).forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));
-  guide.querySelector('.study-body').innerHTML='<h3>'+esc(t(name))+'</h3><p>'+esc(t(description))+'</p>';
-  if(previous!==-1&&previous!==i&&!reduce.matches)guide.querySelector('.study-body p').animate(
-   [{opacity:.15,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:210,easing:'ease-out'});
-  const info=guide.querySelector('.study-nav span');
-  info.textContent=(i+1)+' / '+steps.length;
-  next.textContent=i===steps.length-1?t('돌아가기|Done'):t('다음 →|Next →');
-  next.onclick=()=>i===steps.length-1?dismiss():set(i+1);
-  if(Studio){
-   if(id==='display'){Studio.move([-.74,.68,0][i]);Studio.setStep(id,i===0?0:1)}
-   else Studio.setStep(id,id==='views'?Number(i>1):Number(i===steps.length-1));
-   modelUI(id);requestPaint()
-  }
- };
- steps.forEach(([name],i)=>{const b=document.createElement('button');b.textContent=t(name);b.onclick=()=>set(i);bar.append(b)});
- guide.getAnimations().forEach(a=>a.cancel());
- set(0);guide.showModal();scheduleOrbit();cueCompare();paint();
- if(!reduce.matches)guide.animate([{opacity:0,transform:'translateY(13px) scale(.97)'},{opacity:1,transform:'none'}],
-  {duration:255,easing:'cubic-bezier(.2,.75,.23,1)'})
+ const label=t(id==='display'?'작동 원리|How it works':id==='agent'?'실행 과정|Walkthrough':'판단 과정|Decisions');
+ const section=document.createElement('section');
+ section.className='study';
+ section.setAttribute('aria-label',label);
+ section.innerHTML='<div class="study-head"><h4><span>'+label+'</span>'+esc(t(title))+'</h4></div><div class="study-steps"></div><div class="study-pages" aria-live="polite"></div>';
+ const [head,bar,pages]=section.children;
+ const last=steps.length-1;
+ let selected=0;
+ function arrow(delta,name){
+  const button=document.createElement('button');
+  button.type='button';button.setAttribute('aria-label',t(name));
+  button.innerHTML='<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+(delta<0?'M10 3 5 8l5 5':'M6 3l5 5-5 5')+'"/></svg>';
+  button.onclick=()=>go(selected+delta);
+  head.append(button);
+  return button
+ }
+ const prev=arrow(-1,'이전 단계|Previous step'),next=arrow(1,'다음 단계|Next step');
+ steps.forEach(([name,description],i)=>{
+  const button=document.createElement('button'),page=document.createElement('p');
+  button.type='button';button.textContent=t(name);
+  button.onclick=()=>go(i);
+  page.textContent=t(description);
+  bar.append(button);pages.append(page)
+ });
+ function mark(i){
+  selected=i;
+  prev.setAttribute('aria-disabled',String(i===0));
+  next.setAttribute('aria-disabled',String(i===last));
+  steps.forEach((_,k)=>{
+   bar.children[k].setAttribute('aria-pressed',String(k===i));
+   pages.children[k].setAttribute('aria-hidden',String(k!==i))
+  })
+ }
+ function go(i){
+  if(i<0||i>last)return;
+  const smooth=!reduce.matches&&Math.abs(i-selected)===1;
+  mark(i);
+  pages.scrollTo({left:i*pages.clientWidth,behavior:smooth?'smooth':'instant'});
+  showStudyPose(id,i,steps.length)
+ }
+ // Native snap scrolling leaves vertical gestures with the detail panel.
+ function settlePage(){
+  if(!pages.clientWidth)return;
+  const i=limit(Math.round(pages.scrollLeft/pages.clientWidth),0,last);
+  if(i!==selected){mark(i);showStudyPose(id,i,steps.length)}
+ }
+ if('onscrollend' in pages)pages.addEventListener('scrollend',settlePage);
+ else{
+  let idle;
+  pages.addEventListener('scroll',()=>{clearTimeout(idle);idle=setTimeout(settlePage,100)})
+ }
+ section.addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey)return;
+  const i={ArrowLeft:selected-1,ArrowRight:selected+1,Home:0,End:last}[e.key];
+  if(i===undefined)return;
+  e.preventDefault();go(i);
+  if(bar.contains(e.target))bar.children[selected].focus({preventScroll:true})
+ });
+ // A cached story can lose its scroll offset when hidden or detached.
+ new ResizeObserver(()=>{
+  if(pages.clientWidth)pages.scrollLeft=selected*pages.clientWidth
+ }).observe(pages);
+ mark(0);
+ return section
 }
 const jump=document.createElement('section');
 jump.className='highlights';

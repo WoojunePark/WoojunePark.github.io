@@ -467,7 +467,7 @@ footer .top{white-space:nowrap}
 @media(max-width:620px){.contact{gap:12px}footer{padding:6px 0 10px}}
 /* Keep the illustration clear of the top edge, including when the viewer sticks. */
 @media(min-width:901px){
- #detail{margin-top:calc(36px - var(--nav));top:clamp(22px,3.5vh,38px);max-height:calc(100dvh - 44px)}
+ #detail{margin-top:calc(36px - var(--nav));top:clamp(22px,3.5vh,38px);max-height:calc(100dvh - 44px - var(--intro-remaining,0px))}
 }
 @media(max-width:900px){
  #detail{padding-top:clamp(16px,2.55svh,25px)}
@@ -570,20 +570,32 @@ header{padding-bottom:13px;border:0}
 .model-toggle button[aria-pressed=true]{color:#182538;background:white;box-shadow:0 1px 4px #283c5d1c}
 .stage .actions{bottom:10px}
 
-.study-open{pointer-events:auto;background:#ffffffde;color:#245699;font-size:12.5px;font-weight:655;padding:7px 12px;border-radius:19px}
-.study-open:hover{background:#e2ecfb}
-.study-dialog{width:min(505px,94vw);max-height:88svh;background:white;padding:28px;border:0;border-radius:23px;margin:auto;box-shadow:0 20px 80px #0c214331;color:var(--ink)}
-.study-dialog::backdrop{background:#0f223a4d;backdrop-filter:blur(4px)}
-.study-head,.study-nav,.study-steps{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.study-head h2{display:block;font-size:22px;line-height:1.27;letter-spacing:-.035em;word-break:keep-all}
-.dismiss{font-size:23px;min-width:32px;height:32px;color:#506077;background:#f1f4f8;border-radius:50%}
-.study-steps{margin:24px 0;gap:4px}
-.study-steps button{flex:1;font-size:13px;font-weight:560;border-bottom:3px solid #e7ecf3;padding:10px 0;color:#637187}
-.study-steps [aria-pressed=true]{color:#1266dc;border-color:#1266dc}
-.study-body{min-height:164px}
-.study-body h3{font-size:20px}.study-body p{font-size:16px;line-height:1.63;color:#38485b;margin-top:8px;word-break:keep-all}
-.study-nav{margin-top:14px;font-size:14px;color:#56647a;font-variant-numeric:tabular-nums}
-.study-nav button{padding:10px 18px;background:#152743;color:white;border-radius:21px;font-weight:560}
+.study{margin:19px 0 17px;border-top:1px solid var(--line);padding-top:12px}
+.study-head{display:flex;align-items:center}
+.study-head h4{margin:0 auto 0 0;padding-right:10px;font-size:17px;line-height:1.4;font-weight:670;letter-spacing:-.025em}
+.study-head h4 span{display:block;color:var(--sub);font-size:12px;font-weight:550;letter-spacing:0;margin-bottom:2px}
+.study-head button{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;color:#384454}
+.study-head svg{box-sizing:content-box;background:#f0f3f7;padding:7px;border-radius:50%}
+.study-head [aria-disabled=true]{color:#a9b2bf;cursor:default}
+.study-steps{display:flex;gap:4px;margin:3px 0 12px}
+.study-steps button{flex:1;min-width:min-content;font-size:14px;line-height:1.25;font-weight:550;color:var(--sub);min-height:40px;border-bottom:2px solid #e7ebf0}
+.study-steps [aria-pressed=true]{color:var(--blue);border-color:currentColor;font-weight:660}
+@media(hover:hover) and (pointer:fine){
+ .study-head button:not([aria-disabled=true]):hover svg{background:#e6effd;color:var(--blue)}
+ .study-steps button:hover{color:var(--blue)}
+}
+/* The tallest step reserves the same space throughout a swipe. */
+.study-pages{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;scroll-snap-type:x mandatory}
+.study-pages::-webkit-scrollbar{display:none}
+.study-pages p{margin:0;flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;color:#383d48;line-height:1.58;font-size:15px;letter-spacing:-.01em}
+@media(max-width:900px){
+ .study-head button{width:44px;height:44px}
+ .study-steps button{font-size:13px;min-height:44px}
+ .study-head h4{font-size:16px}
+}
+@media(max-width:360px){
+ .study-steps button{font-size:12px}
+}
 @media(max-height:850px) and (min-width:901px){.highlights{padding-bottom:12px}.highlights p{margin:0 0 10px}.identity img{width:57px}header{padding-top:17px;padding-bottom:10px}}
 @media(max-width:900px){
  .highlights p{font-size:16px;line-height:1.36;margin:1px 0 12px}
@@ -591,40 +603,29 @@ header{padding-bottom:13px;border:0}
  .highlights button{padding:0 10px}.highlights b{font-size:13px}.highlights span{font-size:12px}.highlights i{display:none}
  .model-tools{top:8px;left:12px;right:9px;font-size:11.5px}
  .model-toggle button{font-size:11px;min-width:37px;padding:5px 8px}
- .stage .actions{bottom:5px;left:7px;right:7px}.study-open{font-size:11px;padding:6px 9px}
+ .stage .actions{bottom:5px;left:7px;right:7px}
 }
 @media(max-width:590px){
  .highlights p{font-size:15px}.highlights button{padding:0 6px}
  .highlights b{font-size:12px;color:#18559c}.highlights span{font-size:11px;line-height:1.31}
  .highlights button:last-child{padding-right:0}
- .study-dialog{padding:20px}.study-body{min-height:200px}
 }
 
-.study-dialog{width:min(540px,94vw);padding:23px 26px}
-.study-preview{width:100%;height:auto;max-height:30svh;object-fit:contain;cursor:default;background:#f1f5fa;pointer-events:none;border-radius:14px}
-.study-steps{margin:12px 0 14px}
-.study-body{min-height:118px;margin-top:19px}
-.study-body h3{display:none}
-.study-nav{margin-top:0}
-@media(max-width:520px){.study-dialog{padding:18px}.study-steps button{font-size:12px}.study-head h2{font-size:18px}.study-body p{font-size:14.5px}.study-body{min-height:128px}}
-@media(max-height:580px){.study-preview{max-height:25svh}.study-body{min-height:0}.study-nav{margin-top:10px}}
-
 /* Let the white of the page come through the cloud. Keep controls on one baseline. */
-.stage,.study-preview{background:#fff;border-radius:0}
+.stage{background:#fff;border-radius:0}
 .stage .model-tools{top:auto;bottom:1px;left:0;right:auto;z-index:2}
 .model-toggle{background:none;gap:17px;padding:0}
-.model-toggle button,.stage .study-open{color:#717984;background:none;border-radius:0;min-width:0;font:500 12px/1.35 Pretendard,sans-serif;letter-spacing:-.01em;padding:7px 0}
+.model-toggle button{color:#717984;background:none;border-radius:0;min-width:0;font:500 12px/1.35 Pretendard,sans-serif;letter-spacing:-.01em;padding:7px 0}
 .model-toggle button[aria-pressed=true]{box-shadow:none;background:none;color:#171e27;font-weight:650}
 .model-toggle button{position:relative}
 .model-toggle button[aria-pressed=true]:after{content:"";display:block;position:absolute;bottom:2px;left:0;right:0;height:1px;background:currentColor}
-.stage .study-open{color:#38557a;margin-left:auto;font-weight:580}
-.stage .study-open:hover,.model-toggle button:hover{background:none;color:#0068ec}
-.stage .model-tools[hidden],.study-open[hidden]{display:none}
+.model-toggle button:hover{background:none;color:#0068ec}
+.stage .model-tools[hidden]{display:none}
 .stage .actions{bottom:1px;left:0;right:1px}
 .stage canvas{cursor:grab}
 .stage canvas:active{cursor:grabbing}
 .stage canvas[aria-label*="좌우"],.stage canvas[aria-label*="side to side"]{cursor:ew-resize}
-@media(max-width:900px){.model-toggle button,.stage .study-open{font-size:11px}}
+@media(max-width:900px){.model-toggle button{font-size:11px}}
 
 /* A single frosted shelf, only when content actually passes under it. */
 .bar,main .bar{background:transparent;backdrop-filter:none;border-color:transparent}
@@ -658,7 +659,7 @@ html[data-motion=off] * ,html[data-motion=off] *::before,html[data-motion=off] *
 .stage .model-tools{left:var(--control-inset)}
 .stage .actions{left:var(--control-inset);right:var(--control-inset)}
 .stage .model-toggle{gap:16px}
-.stage .model-toggle button,.stage .study-open{min-height:34px}
+.stage .model-toggle button{min-height:34px}
 .stage .model-toggle button[aria-pressed=true]::after{bottom:4px}
 .bar .filters button[aria-pressed=true]{color:#141922;font-weight:720}
 .bar .filters button[aria-pressed=true] .dot{box-shadow:0 0 0 2px #fff,0 0 0 3px var(--color)}
@@ -668,19 +669,6 @@ html[data-motion=off] * ,html[data-motion=off] *::before,html[data-motion=off] *
  .bar .filters button[aria-pressed=false]:enabled:hover .dot{transform:scale(1.16)}
 }
 .project-shade{position:fixed;inset:0;z-index:5;background:#15243829}
-.study-dialog{overflow:auto;overscroll-behavior:contain;max-height:calc(100dvh - 36px);max-width:calc(100vw - 28px);border:1px solid #ffffff94;padding:21px 24px 23px;box-shadow:0 18px 76px #09172829,0 4px 16px #09172812}
-.study-dialog .dismiss{display:grid;place-items:center;flex:none;width:32px;height:32px;line-height:1;font-size:22px;background:#f1f3f6;border-radius:50%;color:#4e5968;padding:0}
-.study-dialog .dismiss:hover{background:#e5eaf0;color:#1a202a}
-.study-dialog .dismiss:focus:not(:focus-visible){outline:none}
-.study-dialog::backdrop{background:#0e1a303d;backdrop-filter:blur(5px)}
-html[data-motion=on] .study-dialog[open]::backdrop{animation:veil-in .22s ease-out}
-html[data-motion=on] .study-dialog.exiting::backdrop{animation:veil-out .15s ease-in forwards}
-@keyframes veil-in{from{background:transparent;backdrop-filter:blur(0)}}
-@keyframes veil-out{to{background:transparent;backdrop-filter:blur(0)}}
-html:has(.study-dialog[open]){overflow:hidden}
-.study-body{margin:8px 0 15px;min-height:5.1em}
-.study-steps{margin:10px 0 12px}
-.study-nav{border-top:1px solid #e8ecf0;padding-top:15px}
 @media(max-width:900px){
  .stage{--control-inset:16px}
  #detail #read{padding-inline:16px}
@@ -690,14 +678,6 @@ html:has(.study-dialog[open]){overflow:hidden}
  #detail.expanded #read{background:#ffffffef;backdrop-filter:blur(14px);border-bottom:1px solid #e9edf2}
  #detail.expanded #copy{mask-image:none}
 }
-@media(max-width:520px){
- .study-dialog{padding:17px 17px 18px}
- .study-head h2{font-size:18px;line-height:1.36}
- .study-steps button{min-height:43px}
- .study-body{min-height:5.8em;margin-bottom:10px}
- .study-nav{padding-top:12px}
-}
-@media(max-height:600px){.study-body{min-height:0}}
 
 
 /* Fit the point cloud to its column, reserving room for the timeline on short screens. */
