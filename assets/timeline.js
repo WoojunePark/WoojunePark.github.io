@@ -876,6 +876,7 @@ const rows=work.map((w,i)=>{
 const milestones=(home.milestones||[]).map(m=>{
  const row=document.createElement('div');
  row.className='milestone';
+ if(m.logo)row.dataset.logo=m.logo;
  const date=document.createElement('time'),label=document.createElement('span');
  date.textContent=m.date;label.dataset.i=m.label;
  row.append(date,label);
@@ -885,7 +886,7 @@ function placeMilestones(){
  for(const m of milestones){
   m.row.remove();m.row.lastChild.textContent=t(m.label);
   if(papersOnly||technology||field>=0&&!m.fields.includes(field))continue;
-  const next=visible.find(i=>i>=byId(m.before));
+  const next=m.before==='end'?undefined:visible.find(i=>i>=byId(m.before));
   if(next!==undefined)rows[next].before(m.row);
   else stream.append(m.row)
  }

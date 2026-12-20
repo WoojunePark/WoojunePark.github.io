@@ -1,7 +1,7 @@
 {
   "schema_version": "final-offer.site-public/v1",
   "updated": "2026-12-21",
-  "content_hash": "sha256:785f41b888553a0cf68b606b4b40a9e51efdbc60c966de7b55738d59df14e9c6",
+  "content_hash": "sha256:6a40d85d69a854191b66392ff63ed3d6ab5b74f44b6c3f59820b0a49a2bdd76e",
   "site": {
     "url": "https://woojunepark.github.io",
     "cv_file_prefix": "CV_Woojune_Park",
@@ -2010,7 +2010,8 @@
           0,
           2
         ],
-        "label": "LG전자 CTO부문 · XR Task 이동|LG Electronics CTO · Moved to XR Task"
+        "label": "LG전자 CTO부문 · XR Task 이동|LG Electronics CTO · Moved to XR Task",
+        "logo": "lg"
       },
       {
         "date": "2022.02",
@@ -2018,7 +2019,8 @@
         "fields": [
           2
         ],
-        "label": "LG전자 CTO부문 입사 · 3D Graphics|Joined LG Electronics CTO · 3D Graphics"
+        "label": "LG전자 CTO부문 입사 · 3D Graphics|Joined LG Electronics CTO · 3D Graphics",
+        "logo": "lg"
       },
       {
         "date": "2022.02",
@@ -2027,7 +2029,8 @@
           0,
           1
         ],
-        "label": "서강대학교 전자공학 석사 졸업|Sogang University · M.S. in Electronics Engineering"
+        "label": "서강대학교 전자공학 석사 졸업|Sogang University · M.S. in Electronics Engineering",
+        "logo": "sogang"
       },
       {
         "date": "2020.02",
@@ -2035,7 +2038,26 @@
         "fields": [
           0
         ],
-        "label": "서강대학교 전자공학 학사 졸업|Sogang University · B.E. in Electrical and Electronics Engineering"
+        "label": "서강대학교 전자공학 학사 졸업|Sogang University · B.E. in Electrical and Electronics Engineering",
+        "logo": "sogang"
+      },
+      {
+        "date": "2019",
+        "before": "end",
+        "fields": [
+          0
+        ],
+        "label": "난양공과대학교 교환학생 · 싱가포르|Nanyang Technological University · Exchange student",
+        "logo": "ntu"
+      },
+      {
+        "date": "2014.02",
+        "before": "end",
+        "fields": [
+          0
+        ],
+        "label": "서강대학교 전자공학과 입학|Enrolled at Sogang University",
+        "logo": "sogang"
       }
     ],
     "ipiuHistory": true

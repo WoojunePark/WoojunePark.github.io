@@ -690,14 +690,21 @@ html[data-motion=off] * ,html[data-motion=off] *::before,html[data-motion=off] *
  .stage canvas{height:clamp(118px,32svh,168px)}
 }
 
-.milestone{display:flex;align-items:baseline;gap:10px;margin:3px 5px 3px 14px;padding:9px 0;color:#565e6b;font-size:14px;line-height:1.45;font-weight:590;letter-spacing:-.015em;word-break:keep-all;overflow-wrap:anywhere}
-.milestone span{text-wrap:balance}
-.milestone time{color:#727b87;font-size:12px;flex:none;font-weight:500;font-variant-numeric:tabular-nums}
-.milestone:after{content:'';align-self:center;flex:1;min-width:0;border-bottom:1px solid #e4e7ec}
+/* Marks identify institutions. A milestone never becomes a project stop. */
+.milestone{display:flex;align-items:center;gap:10px;margin:4px 5px 4px 14px;padding:10px 0;color:#303640;font-size:14.5px;line-height:1.4;font-weight:610;letter-spacing:-.015em;word-break:keep-all;overflow-wrap:anywhere}
+.milestone time{order:-1;min-width:4em;color:#687281;font-size:12.5px;flex:none;font-weight:520;font-variant-numeric:tabular-nums}
+.milestone[data-logo=lg]{--mark:url(marks/lg.png)}
+.milestone[data-logo=sogang]{--mark:url(marks/sogang.png)}
+.milestone[data-logo=ntu]{--mark:url(marks/ntu.png)}
+.milestone[data-logo]::before{content:'';width:26px;height:26px;flex:none;background:var(--mark) center/contain no-repeat}
+.milestone:after{content:'';flex:1;min-width:0;border-bottom:1px solid var(--line)}
+.milestone span{text-wrap:pretty}
 .tag.neutral{background:#eef0f3;color:#4a5360}
 @media(max-width:620px){
- .milestone{font-size:12.5px;gap:7px;margin-left:9px;margin-right:0}
- .milestone time{font-size:11px}
+ .milestone{display:grid;grid-template-columns:1fr;gap:2px 8px;margin:4px 0 4px 9px;font-size:13.5px;line-height:1.35}
+ .milestone[data-logo]{grid-template-columns:24px minmax(0,1fr)}
+ .milestone[data-logo]::before{grid-area:1/1/3/2;width:24px;height:24px}
+ .milestone time{min-width:0;font-size:11.5px}
  .milestone:after{display:none}
 }
 
