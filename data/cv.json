@@ -1,7 +1,7 @@
 {
   "schema_version": "final-offer.site-public/v1",
   "updated": "2026-12-21",
-  "content_hash": "sha256:770905d44bbc9125ab8840a5cf29a6798bf9dfe42e68fb1b9c0fdf46fbcbc07e",
+  "content_hash": "sha256:785f41b888553a0cf68b606b4b40a9e51efdbc60c966de7b55738d59df14e9c6",
   "site": {
     "url": "https://woojunepark.github.io",
     "cv_file_prefix": "CV_Woojune_Park",
@@ -1212,23 +1212,25 @@
       ],
       "ko": {
         "heading": "로봇 카메라 보정",
-        "summary": "로봇이 자기 팔을 보고 카메라 오차를 줄입니다",
-        "title": "보정판 대신 로봇의 팔을 썼습니다",
+        "summary": "로봇이 자기 팔을 보고 머리 카메라를 보정합니다",
+        "title": "양팔을 기준으로 투영 오차를 5 px 미만으로 줄였습니다",
         "paragraphs": [
-          "SAM2로 영상 속 팔의 윤곽을 찾고, 관절 각도를 이용해 실제 팔이 어디에 있는지 계산했습니다. 계산한 팔의 윤곽이 영상과 겹치도록 카메라의 왜곡과 자세를 보정했습니다.",
-          "CLOiD의 투영 오차가 20픽셀 초과에서 5픽셀 미만으로 줄었습니다."
+          "CLOiD의 머리 카메라 영상을 3D 복원, 3DGS 학습, Test-Time Augmentation에 쓰려면 영상 속 픽셀과 로봇 좌표계의 3D 위치가 정확히 대응해야 했습니다.",
+          "저는 보정판 대신 로봇의 양팔을 기준으로 삼았습니다. SAM2로 영상 속 팔의 윤곽을 추출하고, URDF의 관절 구조와 측정한 관절 각도에 Forward Kinematics를 적용해 팔의 3D 위치를 구했습니다.",
+          "팔 모델을 영상에 투영한 윤곽이 SAM2 마스크에 맞도록 카메라 내부 파라미터(intrinsics)와 포즈를 최적화했습니다. 투영 오차는 20 px 초과에서 5 px 미만으로 줄었습니다."
         ],
-        "result": "투영 오차 20px 초과 → 5px 미만"
+        "result": "투영 오차 20 px 초과 → 5 px 미만"
       },
       "en": {
         "heading": "Robot camera calibration",
-        "summary": "Using the robot’s own arm as a reference",
-        "title": "The robot carries its own calibration target",
+        "summary": "The robot uses its arms to calibrate its head cameras",
+        "title": "Using CLOiD’s arms to bring projection error below 5 px",
         "paragraphs": [
-          "I used SAM2 to isolate the arm in CLOiD’s camera feed. Joint angles gave me a starting pose. I then fitted the camera distortion and pose to align the projected arm model with the image.",
-          "Projection error fell from over 20 px to under 5 px."
+          "I needed accurate camera calibration to use CLOiD’s head-camera footage for 3D reconstruction, 3D Gaussian Splatting (3DGS) and test-time augmentation.",
+          "I used the robot’s arms as the calibration target. I segmented them with SAM2 and computed their 3D positions using forward kinematics, the robot’s URDF and measured joint angles.",
+          "I aligned the projected arm contours with the SAM2 masks by refining the lens distortion coefficients in the camera intrinsics and the camera pose. Projection error fell from over 20 px to under 5 px."
         ],
-        "result": "Projection error >20px → <5px"
+        "result": "Projection error >20 px → <5 px"
       },
       "link": "physical-ai-data",
       "mesh": false
@@ -1246,21 +1248,21 @@
       ],
       "ko": {
         "heading": "3DGS 촬영 위치 최적화",
-        "summary": "제품의 글자와 테두리가 잘 보이는 각도를 찾았습니다",
-        "title": "사진을 세 배로 늘리면 더 선명할까?",
+        "summary": "글자와 버튼이 흐려지는 곳에 촬영 시점을 집중했습니다",
+        "title": "촬영할 위치를 제품의 형상과 조작부에 맞췄습니다",
         "paragraphs": [
-          "일정한 간격으로 찍은 사진을 300장에서 900장으로 늘려도 화질 지표인 PSNR은 최대 0.14 dB만 올랐습니다. 그래서 글자와 경계가 있는 곳을 3D 공간에 표시하고 그 부분이 잘 보이는 촬영 위치를 찾았습니다.",
-          "한 장면의 초기 실험에서는 근접 사진을 그대로 추가하면 오히려 화질이 떨어졌습니다. 사진 일부를 잘라 학습시켜 손실을 회복했습니다."
+          "가전의 버튼과 표시창을 선명하게 복원하려고 촬영 수를 300장에서 900장으로 늘렸지만, 균일하게 배치한 카메라로는 PSNR이 최대 0.14 dB만 올랐습니다.",
+          "저는 제품에 쏜 광선이 표면에 닿는 곳마다 구를 놓고, 구들을 합친 외곽 메시 위에 카메라를 고르게 배치했습니다. 그다음 OCR로 찾은 글자와 깊이 경계를 3D 공간에 표시해 조작부가 잘 보이는 방향에 촬영 시점을 집중했습니다."
         ],
         "result": ""
       },
       "en": {
         "heading": "Camera placement for 3DGS",
-        "summary": "Choosing views that capture fine detail",
-        "title": "Where should the next camera go?",
+        "summary": "Focusing capture on small labels and controls",
+        "title": "Choosing views that reveal the control panel",
         "paragraphs": [
-          "Going from 300 to 900 evenly spaced views improved PSNR by at most 0.14 dB. I mapped text, contours and depth edges into 3D to guide camera placement.",
-          "In a preliminary single-scene test, adding close-ups hurt quality in the regions of interest. Training on cropped patches recovered the loss."
+          "I wanted to recover small labels and buttons on appliances. Increasing evenly spaced views from 300 to 900 improved PSNR by at most 0.14 dB.",
+          "I cast sparse rays at the product, placed a sphere at each hit and distributed cameras over the outer surface of their union. I then projected OCR detections and depth edges into a 3D importance field to select more views of the controls."
         ],
         "result": ""
       },
@@ -1284,24 +1286,26 @@
         "Postshot"
       ],
       "ko": {
-        "heading": "가전 3D 복원 도구 NEXA ONE",
-        "summary": "제품 설계 파일로 3DGS 학습 데이터를 만듭니다",
-        "title": "설계 파일에 이미 있는 정보를 썼습니다",
+        "heading": "가전 3D 복원 자동화",
+        "summary": "가전 설계 파일에서 3DGS 학습용 카메라 포즈와 점군을 추출합니다",
+        "title": "설계 파일에서 가전 복원용 초기 점군을 만들었습니다",
         "paragraphs": [
-          "무늬가 없는 가전 표면은 사진만으로 카메라 위치를 추정하기 어렵습니다. 3ds Max용 플러그인 NEXA ONE을 만들어 설계 파일에서 정확한 카메라 위치와 표면의 점을 뽑아 3D Gaussian Splatting 학습에 썼습니다.",
-          "LG 가전 데이터셋에서 학습 설정을 유지하고 입력 점군만 바꾸자 NuRec의 평균 PSNR이 37.74 dB에서 39.27 dB로 올랐습니다."
+          "매끈한 가전 표면에서는 사진끼리 대응하는 특징점이 적어 Structure-from-Motion(SfM)으로 카메라 포즈를 추정하기 어렵습니다. 저는 3ds Max 플러그인 NEXA ONE을 만들어 설계 장면에서 카메라 포즈와 깊이를 직접 추출했습니다.",
+          "제품 형상에 맞춰 가상 카메라를 자동 배치한 뒤 V-Ray로 RGB 영상과 깊이 맵을 함께 렌더링했습니다. 각 픽셀을 3D 공간으로 역투영해 3D Gaussian Splatting(3DGS) 학습에 쓸 조밀한 초기 점군을 만들었습니다.",
+          "LG 가전 데이터셋에서 NuRec의 학습 설정을 고정하고 초기 점군만 교체했을 때 평균 PSNR이 37.74 dB에서 39.27 dB로 올랐습니다."
         ],
         "result": "LG 가전 데이터셋 평균 PSNR 37.74 → 39.27 dB"
       },
       "en": {
-        "heading": "NEXA ONE for 3D appliance reconstruction",
-        "summary": "Reconstructing appliances from CAD",
-        "title": "What if we already know the camera poses?",
+        "heading": "3D appliance reconstruction",
+        "summary": "Generating 3DGS training data from product designs",
+        "title": "Reconstructing appliances with few visual features",
         "paragraphs": [
-          "A smooth surface gives a camera solver few landmarks. I built a 3ds Max plugin that reads exact camera poses and samples visible surfaces directly from CAD for 3D Gaussian Splatting.",
-          "Across LG appliance datasets, switching to these point clouds raised average NuRec PSNR from 37.74 to 39.27 dB with the training settings unchanged."
+          "Smooth appliance surfaces offer few features for Structure-from-Motion (SfM) to match across views. I built NEXA ONE, a 3ds Max plugin that uses the camera poses and depth available in the design scene.",
+          "I automated camera placement around the product’s shape, rendered RGB and depth maps in V-Ray and back-projected the pixels into a dense initial point cloud for 3D Gaussian Splatting (3DGS).",
+          "On LG appliance datasets, replacing only the initial point cloud raised mean PSNR from 37.74 to 39.27 dB with the same NuRec training settings."
         ],
-        "result": "Mean PSNR on LG appliance datasets 37.74 → 39.27 dB"
+        "result": "Mean PSNR on LG appliances 37.74 → 39.27 dB"
       },
       "link": "nexa",
       "mesh": false
@@ -1321,23 +1325,24 @@
       ],
       "ko": {
         "heading": "로봇 학습용 가상 환경",
-        "summary": "구매 내역과 가상 인물의 생활 습관을 집 안에 반영했습니다",
-        "title": "집 안을 촬영하지 않고도 생활감을 담을 수 있을까?",
+        "summary": "가전 구매 목록을 바탕으로 집 안 배치와 로봇의 할 일을 만듭니다",
+        "title": "집 안에 있는 가전에 맞춰 로봇의 작업을 생성했습니다",
         "paragraphs": [
-          "“블록 테마 거실”이라는 프롬프트만으로도 로봇이 훈련할 공간을 만들 수 있습니다. 여기에 누가 어떤 가전을 쓰며 사는지도 담고 싶었습니다. 실제 집을 촬영하면 사생활이 노출될 수 있어, 가전 구매 정보에서 출발했습니다.",
-          "익명화된 구매 정보에 있는 나이·지역·성별을 조건으로 NVIDIA Nemotron-Personas-Korea에서 가상 인물을 뽑도록 설계했습니다. 이 인물의 생활 습관과 구매한 가전 목록을 공간 생성 에이전트에 함께 전달했습니다.",
-          "화면은 가상의 예시입니다. 세탁기와 스타일러는 구매 내역에서, 운동 매트와 아령은 운동을 즐기는 가상 인물의 취미에서 왔습니다."
+          "“스타일러에서 운동복을 꺼내 세탁기에 넣어 줘.” 이 지시를 실행하려면 두 가전이 같은 집에 있어야 합니다. 저는 로봇의 언어 기반 내비게이션(VLN)과 시각·언어·행동(VLA) 모델 학습을 위해 Isaac Sim용 장면과 작업 지시를 함께 설계했습니다.",
+          "제가 구현한 LangGraph 에이전트는 익명화된 구매 목록을 기준으로 LG 가전 3DGS 에셋을 고릅니다. 연령·지역·성별을 조건으로 NVIDIA Nemotron-Personas-Korea에서 가상 페르소나를 뽑아, 그 사람의 생활 습관에 맞는 집 안 배치와 작업 지시를 생성합니다.",
+          "가상의 구매 내역으로 프로토타입을 검증했습니다. 예시의 세탁기와 스타일러는 구매 내역을, 운동 매트와 운동복 세탁 지시는 거주자의 운동 습관을 반영했습니다."
         ],
         "result": ""
       },
       "en": {
-        "heading": "Simulation for robot learning",
-        "summary": "From appliance purchases and a synthetic resident to a simulated home",
-        "title": "How can a simulated home reflect daily routines without filming inside it?",
+        "heading": "Simulated homes for robot learning",
+        "summary": "Generating a home and robot instructions from the same purchase history",
+        "title": "Matching robot tasks to the appliances in a home",
         "paragraphs": [
-          "A prompt can generate a room for robot training. I wanted the room to reflect how someone might live in it, without collecting photos of their home. Appliance purchases provided a starting point.",
-          "I designed the pipeline to sample a persona from NVIDIA Nemotron-Personas-Korea by age, district and sex in an anonymized purchase record. I passed the synthetic resident’s routines and the list of purchased appliances to an agent that generates simulation-ready scenes.",
-          "In this fictional example, the purchase history supplies the washer and Styler. The workout mat and dumbbells come from the synthetic resident’s interest in fitness."
+          "“Take my workout clothes out of the Styler and put them in the washer.” To carry out this request, a robot needs both appliances in the same home.",
+          "I prototyped a LangGraph agent to generate scene descriptions for Isaac Sim alongside robot instructions for vision-and-language navigation (VLN) and vision-language-action (VLA) training.",
+          "I designed the pipeline to select LG appliance 3DGS assets from anonymized purchase records and sample a resident from NVIDIA Nemotron-Personas-Korea by age, region and gender. The resident’s routines informed the layout and multi-step tasks.",
+          "I tested the prototype with synthetic purchase records. In this example, the purchases supply the washer and Styler. The resident’s exercise routine explains the yoga mat and the laundry request."
         ],
         "result": ""
       },
@@ -1362,21 +1367,23 @@
       ],
       "ko": {
         "heading": "고개를 따라 움직이는 3D 화면",
-        "summary": "관람자가 움직이면 화면 속 물체의 옆면이 보입니다",
-        "title": "화면을 창문처럼 만들기",
+        "summary": "고개를 움직이면 평면 TV 뒤에 놓인 듯한 가전의 옆면이 보입니다",
+        "title": "관람자의 위치에 맞춰 TV 속 시점을 바꿨습니다",
         "paragraphs": [
-          "V-Ray로 만든 이미지에서 3DGS 장면을 복원했습니다. Vive Tracker로 관람자의 위치를 읽고 Unreal Engine의 가상 카메라를 움직여, 사람이 고개를 옮길 때마다 화면 속 시점도 달라지게 했습니다.",
-          "A2X센터와 디자인센터 임원들에게 4K 실시간 시차 효과를 여러 차례 시연하며 데모를 개선했습니다."
+          "평면 TV를 창문처럼 보이게 하려면 관람자가 움직일 때 화면 속 물체의 앞면과 옆면이 보이는 비율도 달라져야 합니다.",
+          "저는 V-Ray 렌더로 복원한 3DGS 가전을 Unreal Engine에 넣고 VIVE Tracker로 관람자의 위치를 추적했습니다. 화면 모서리는 고정한 채 관람자 위치에 맞춰 카메라 투영을 갱신했습니다.",
+          "A2X센터와 디자인센터 임원들에게 4K 실시간 데모를 여러 차례 시연하며 시차 효과를 개선했습니다."
         ],
         "result": "A2X센터·디자인센터 임원 대상 4K 실시간 시연"
       },
       "en": {
         "heading": "Head-tracked 3D display",
-        "summary": "Real-time parallax on a flat display",
-        "title": "A screen that behaves like a window",
+        "summary": "Moving your head reveals the side of an appliance on a flat TV",
+        "title": "Making a flat TV behave like a window",
         "paragraphs": [
-          "I reconstructed a scene from V-Ray renders with 3D Gaussian Splatting. Live tracking from an HTC Vive tracker moved the virtual camera in Unreal Engine as the viewer moved.",
-          "I refined the real-time 4K parallax demo over several presentations to executives at LG’s A2X Center and Design Center."
+          "To create depth on a flat TV, I needed the visible sides of an appliance to change as the viewer moved.",
+          "I brought a 3DGS reconstruction from V-Ray renders into Unreal Engine. I used a VIVE Tracker to update the camera projection from the viewer’s position while keeping the screen edges fixed.",
+          "I refined the real-time 4K demo over several presentations to executives at LG’s A2X Center and Design Center."
         ],
         "result": "Real-time 4K demo for A2X and Design Center executives"
       },
@@ -1399,23 +1406,25 @@
       ],
       "ko": {
         "heading": "3D 모델 경량화 에이전트",
-        "summary": "“웹용으로 줄여 줘” 한마디로 파일 크기를 줄입니다",
-        "title": "결과를 측정하고 다음 설정을 고릅니다",
+        "summary": "목표 용량을 입력하면 압축 설정을 스스로 조정합니다",
+        "title": "“5 MB 이하로 줄여 줘”를 실행하는 에이전트",
         "paragraphs": [
-          "마케터가 채팅에서 경량화 도구를 쓸 수 있도록 MCP 서버를 만들었습니다. LangGraph 에이전트가 작업 결과를 측정하고 목표에 못 미치면 설정을 바꿔 다시 시도하도록 했습니다.",
-          "“웹용으로 최적화해 줘”라는 요청으로 테스트 모델 하나가 한 번에 207.54 MB에서 4.80 MB로 줄었습니다."
+          "마케터가 3D 도구의 설정을 직접 고르지 않고도 웹용 모델을 만들 수 있도록, V-Ray 재질을 PBR로 변환하고 메시를 경량화하는 도구를 MCP 서버에 연결했습니다.",
+          "제가 구현한 LangGraph 에이전트는 glTF Transform으로 파일 크기와 삼각형 수를 측정합니다. LLM이 측정값과 목표를 비교해 RapidCompact 설정을 고르고, 최적화 후 다시 측정해 종료 여부를 결정합니다.",
+          "테스트 모델 하나에 “웹용으로 최적화해 줘”라고 요청하자 한 번의 실행으로 5 MB 이하의 GLB가 나왔습니다."
         ],
-        "result": "테스트 모델 207.54 MB → 4.80 MB"
+        "result": "테스트 모델 5 MB 이하 달성"
       },
       "en": {
         "heading": "3D optimization agent",
-        "summary": "“Optimize for web” in one request",
-        "title": "The agent measures its own work",
+        "summary": "An agent tunes compression settings to meet a file size limit",
+        "title": "Turning “make it fit in 5 MB” into an optimization loop",
         "paragraphs": [
-          "I exposed the optimization pipeline through MCP so marketers could run it from chat. Then I built a LangGraph agent to measure each result and choose new settings if needed.",
-          "On one test asset, “optimize for web” cut the file from 207.54 MB to 4.80 MB in one iteration."
+          "I built an MCP server so marketers could request a web model in chat. It exposes tools for V-Ray to PBR material conversion and mesh optimization.",
+          "I implemented a LangGraph agent that uses glTF Transform to measure file size and triangle count. An LLM compares the measurements with the target, chooses RapidCompact settings and checks the output to decide whether to run again.",
+          "In a web optimization test, the agent produced a GLB under 5 MB in one iteration."
         ],
-        "result": "Test model 207.54 MB → 4.80 MB"
+        "result": "Test model reduced to ≤5 MB"
       },
       "link": "asset-optimization-agent",
       "mesh": true
@@ -1434,24 +1443,26 @@
         "USDZ"
       ],
       "ko": {
-        "heading": "LG.com의 모바일 AR",
-        "summary": "내 거실에 실제 크기의 TV를 미리 놓아 봅니다",
-        "title": "휴대폰에서 열리는 제품 모델",
+        "heading": "미국 LG.com 모바일 AR",
+        "summary": "휴대폰으로 내 거실에 실제 크기의 TV를 놓아 봅니다",
+        "title": "3ds Max 원본을 모바일 AR용 모델로 자동 변환했습니다",
         "paragraphs": [
-          "3ds Max에서 장면을 정리하고 V-Ray 재질을 PBR로 변환했습니다. 메시와 텍스처를 줄인 뒤 Blender에서 단색 텍스처를 색상값으로 바꿨습니다.",
-          "200개가 넘는 모델에서 텍스처를 포함해 약 4 GB였던 용량이 평균 약 4 MB로 줄었습니다. 미국 LG.com에서 TV를 실제 크기로 볼 수 있습니다."
+          "미국 LG.com 고객이 TV를 실제 크기로 미리 볼 수 있도록 모바일 AR용 변환 파이프라인을 만들었습니다. 텍스처를 포함한 3ds Max 원본은 제품에 따라 1~4 GB로 보통 2 GB 안팎이었습니다. 모바일용 파일은 5 MB 이하를 목표로 했습니다.",
+          "3ds Max에서 장면을 정리하고 V-Ray 재질을 PBR로 변환한 뒤 메시 면 수와 텍스처 해상도를 줄였습니다. Blender에서 단색 텍스처를 색상값으로 대체하고 GLB와 USDZ를 생성하는 과정까지 자동화했습니다.",
+          "이 파이프라인으로 200여 개 모델을 경량화했고, TV 모델은 미국 LG.com의 모바일 AR 서비스에 배포됐습니다."
         ],
-        "result": "200여 개 모델 · 평균 약 4 MB"
+        "result": "200여 개 모델 경량화 · 목표 5 MB 이하"
       },
       "en": {
-        "heading": "Mobile AR on LG.com",
-        "summary": "Previewing a life-size TV at home",
-        "title": "A product model that fits on a phone",
+        "heading": "Mobile AR on LG.com US",
+        "summary": "Previewing a life-size TV in your living room",
+        "title": "From a 3ds Max scene to a mobile AR model",
         "paragraphs": [
-          "I automated scene preparation in 3ds Max, V-Ray to PBR conversion and mesh and texture reduction. In Blender, I replaced flat textures with constants.",
-          "Across 200+ assets, files went from about 4 GB including textures to about 4 MB on average. Shoppers on LG.com in the US can preview TVs at real scale."
+          "I built an automated pipeline so US shoppers could preview TVs at true scale on LG.com. A 3ds Max scene with textures typically weighed about 2 GB, ranging from 1 to 4 GB. The mobile file size target was 5 MB or less.",
+          "I automated scene cleanup in 3ds Max, converted V-Ray materials to PBR and reduced mesh and texture complexity. In Blender, I replaced solid-color textures with constant values before exporting GLB and USDZ files.",
+          "I optimized over 200 models with this pipeline. The TV models shipped on LG.com US, where customers can place them in their rooms using a phone."
         ],
-        "result": "200+ models · ~4 MB on average"
+        "result": "200+ models optimized · Mobile target ≤5 MB"
       },
       "link": "",
       "mesh": true
@@ -1471,7 +1482,8 @@
         "summary": "전방위 카메라로 찍은 실내 영상에서 깊이를 추정했습니다",
         "title": "MosaicMVS: Mosaic-Based Omnidirectional Multi-View Stereo for Indoor Scenes",
         "paragraphs": [
-          "전방위 카메라에서 시야가 겹치는 영역을 고려해 여러 영상으로 깊이를 추정했습니다. 실내 데이터셋과 마스크 기반 복원 평가 지표도 제안했습니다."
+          "전방위 카메라의 렌즈들은 바깥쪽을 향해 있어 같은 물체를 여러 시점에서 볼 수 있는 영역이 좁습니다. 이런 조건에서 실내 장면의 깊이를 추정하는 딥러닝 기반 Multi-View Stereo 모델을 연구했습니다.",
+          "시야가 겹치는 영역을 고려해 시점별 정보를 결합하고, 실내 데이터셋과 마스크 기반 3D 복원 평가 지표를 함께 제안했습니다."
         ],
         "result": ""
       },
@@ -1480,7 +1492,8 @@
         "summary": "Learning depth across a panoramic scene",
         "title": "MosaicMVS: Mosaic-Based Omnidirectional Multi-View Stereo for Indoor Scenes",
         "paragraphs": [
-          "Learning-based multi-view stereo depth estimation for a mosaic-based omnidirectional camera setup in indoor scenes, with a new indoor dataset and a mask-based reconstruction metric. Joint first author."
+          "Outward-facing cameras share only a narrow field of view. I worked on a learning-based multi-view stereo model for estimating indoor depth from these limited overlaps.",
+          "We used the overlap between views to combine image evidence and introduced an indoor dataset and a mask-based metric for 3D reconstruction."
         ],
         "result": ""
       },
@@ -1505,19 +1518,21 @@
       ],
       "ko": {
         "heading": "실시간 렌더링을 위한 경량화",
-        "summary": "표면의 세밀한 무늬는 남기고 면 수를 줄였습니다",
-        "title": "어디까지 덜어낼 수 있을까?",
+        "summary": "TV의 표면 디테일을 텍스처에 담아 실시간 렌더링 부담을 줄였습니다",
+        "title": "복잡한 TV 모델에서 외부에 보이는 디테일만 남겼습니다",
         "paragraphs": [
-          "TV 모델의 폴리곤을 줄이고 여러 부품을 하나의 메시와 UV 맵으로 합치는 작업 흐름을 만들었습니다. 외부에서 보이는 표면에만 레이 트레이싱 결과를 구워 넣었습니다."
+          "설계용 TV 모델을 실시간 엔진에서 렌더링하기 위해 3ds Max와 Simplygon으로 메시 경량화 과정을 만들었습니다. 폴리곤 100만 개를 10만 개 수준으로 줄이는 것이 목표였습니다.",
+          "부품을 하나의 메시와 UV 맵으로 통합하고 외부에서 보이는 면에만 V-Ray의 레이 트레이싱 결과를 텍스처로 구웠습니다."
         ],
         "result": ""
       },
       "en": {
         "heading": "Real-time asset conversion",
-        "summary": "Baking surface detail into textures",
-        "title": "What can the mesh leave out?",
+        "summary": "Baking exterior detail into textures for real-time rendering",
+        "title": "Keeping the detail visible from outside a TV",
         "paragraphs": [
-          "I developed a workflow to simplify a TV model and combine its parts into one mesh with a single UV map. I baked ray-traced detail only onto exterior surfaces."
+          "I built a 3ds Max and Simplygon workflow to bring a TV design into a real-time engine. My target was to reduce the mesh from one million polygons to about a hundred thousand.",
+          "I merged the parts into one mesh with a single UV map and baked V-Ray’s ray-traced detail only onto surfaces visible from outside."
         ],
         "result": ""
       },
@@ -1539,20 +1554,22 @@
       "ko": {
         "heading": "아바타 의상 제작",
         "summary": "시뮬레이션한 옷을 아바타의 움직임에 맞게 다듬었습니다",
-        "title": "두 번 반려된 옷이 스토어에 오르기까지",
+        "title": "아바타의 움직임에 맞춰 의상을 다듬었습니다",
         "paragraphs": [
-          "시뮬레이션한 의상을 Blender와 Unity를 거쳐 제페토 스토어에 출시했습니다. 처음 만든 두 벌 중 한 벌은 두 번 반려된 끝에 통과했습니다. 이후 데모 의상은 관절 움직임에 따라 옷이 변형되는 정도와 텍스처, 면 수를 직접 손봤습니다."
+          "ELoom3D에서 원단을 시뮬레이션한 뒤 Blender와 Unity를 거쳐 아바타 의상 두 벌을 출시했습니다. 한 벌은 두 차례 반려된 뒤 수정해 심사를 통과했습니다.",
+          "후속 데모에서는 관절이 움직일 때 옷이 자연스럽게 따라가도록 스키닝 가중치를 직접 조정했습니다. 텍스처와 폴리곤 수를 손보며 반복해서 수정해야 하는 항목을 정리해 일괄 처리 도구의 요구사항으로 만들었습니다."
         ],
-        "result": "제페토 스토어 출시"
+        "result": "의상 두 벌 제페토 스토어 출시"
       },
       "en": {
         "heading": "Avatar clothing",
         "summary": "I adapted simulated garments for avatar motion.",
-        "title": "The last step was fitting the avatar",
+        "title": "Fitting simulated garments to a moving avatar",
         "paragraphs": [
-          "I brought simulated clothes through Blender and Unity to the Zepeto store. One of the first two garments was rejected twice before it shipped. For a later demo set, I adjusted skin weights, textures and polygon counts by hand."
+          "I simulated fabric in ELoom3D and took two garments through Blender and Unity to the Zepeto store. I revised one of them through two rejections before it passed review.",
+          "For a later demo, I adjusted skin weights so the garments would follow the avatar’s joints. I also edited textures and polygon counts by hand and used those recurring fixes to define requirements for a batch tool."
         ],
-        "result": "Released on the ZEPETO Store"
+        "result": "Two garments shipped on Zepeto"
       },
       "link": "",
       "mesh": true
@@ -1573,19 +1590,20 @@
       "ko": {
         "heading": "의상 시뮬레이터 개발",
         "summary": "옷본을 불러와 아바타 위에 직접 배치하는 도구를 만들었습니다",
-        "title": "옷감 위의 한 점을 정확히 집기",
+        "title": "옷본을 가져와 아바타 위에 배치하는 도구를 만들었습니다",
         "paragraphs": [
-          "의상 설계 도구에서 여러 옷본을 하나의 텍스처에 배치하는 플러그인을 만들었습니다. C++ 의상 시뮬레이터에는 아바타를 불러와 옷을 배치하는 도구를 추가했습니다.",
-          "마우스로 옷감을 클릭하면 광선과 삼각형이 만나는 지점을 계산해 꼭짓점 사이의 위치도 정확히 고를 수 있습니다."
+          "VStitcher에서 만든 옷본을 사내 C++ 의상 시뮬레이터 ELoom3D에서 쓰기 위해 플러그인을 개발했습니다. 옷본마다 위치와 회전 정보를 내보내고, 각 조각을 회전해 가며 하나의 UV 아틀라스에 채웠습니다.",
+          "시뮬레이터에는 Assimp로 아바타를 불러오는 기능과 의상 배치 도구를 추가했습니다. Möller–Trumbore 광선·삼각형 교차 판정을 구현해 메시 꼭짓점 사이의 지점도 직접 집을 수 있게 했습니다."
         ],
         "result": ""
       },
       "en": {
         "heading": "Cloth simulation tools",
         "summary": "From flat patterns to picking a point on cloth",
-        "title": "Picking a point between vertices",
+        "title": "Moving garment patterns from VStitcher to a simulator",
         "paragraphs": [
-          "I wrote a plugin to pack garment patterns into one UV atlas. In the C++ cloth simulator, I added avatar import, positioning tools and ray–triangle picking to select exact points on a surface."
+          "I wrote a VStitcher plugin to export pattern pieces and their transforms to ELoom3D, our C++ cloth simulator. I packed the pieces into a single UV atlas by allowing each piece to rotate.",
+          "I added avatar import via Assimp and garment placement tools. I implemented Möller–Trumbore ray–triangle intersection so users could pick a point anywhere on the fabric, including between mesh vertices."
         ],
         "result": ""
       },
@@ -1607,7 +1625,8 @@
         "summary": "카메라의 배치 정보를 활용해 추정 오차를 줄였습니다",
         "title": "Camera pose estimation framework for array-structured images",
         "paragraphs": [
-          "카메라의 배열 구조를 활용해 양방향으로 영상을 정합했습니다. 잘못된 공간 점을 제거하고 회전에 제약을 두어 카메라의 위치와 방향을 추정했습니다."
+          "카메라가 격자로 배열된 경우 인접한 영상의 위치 관계를 포즈 추정에 활용할 수 있습니다. 배열의 두 방향으로 영상을 정합하고 잘못 정합된 3D 점을 제거하는 방법을 연구했습니다.",
+          "Bundle Adjustment에서는 카메라 회전에 제약을 두고 카메라 포즈와 3D 점을 함께 최적화했습니다."
         ],
         "result": ""
       },
@@ -1616,7 +1635,8 @@
         "summary": "Using the structure of the camera array",
         "title": "Camera pose estimation framework for array-structured images",
         "paragraphs": [
-          "A camera pose estimation framework that exploits the known array structure of mosaic-based image sets (two-way registration, 3D point outlier elimination, rotation-constrained bundle adjustment), including omnidirectional scenes. Joint first author."
+          "I studied how known camera array geometry can guide pose estimation. We registered images along both directions of the grid and removed 3D outliers.",
+          "We then constrained camera rotation during bundle adjustment to refine the camera poses and 3D points together."
         ],
         "result": ""
       },
@@ -1640,18 +1660,20 @@
       "ko": {
         "heading": "전방위 카메라 연구",
         "summary": "여러 카메라가 찍은 영상에서 사물까지의 거리를 구했습니다",
-        "title": "카메라는 어디에서 무엇을 봤을까?",
+        "title": "전방위 영상에서 카메라 포즈와 실내 깊이를 추정했습니다",
         "paragraphs": [
-          "서강대학교 석사 과정에서 배열형 전방위 카메라의 위치와 자세를 추정하고, 여러 시점의 영상으로 깊이를 알아내는 딥러닝 기반 다중 시점 스테레오를 연구했습니다."
+          "서강대학교 석사 과정에서 여러 렌즈가 바깥을 향한 카메라 배열로 실내를 복원하는 문제를 연구했습니다. 먼저 격자 배열 정보를 활용해 각 카메라의 위치와 방향을 추정했습니다.",
+          "이어서 시야가 일부만 겹치는 영상에서 같은 표면을 찾고 깊이를 추정하는 딥러닝 기반 Multi-View Stereo를 연구했습니다."
         ],
         "result": ""
       },
       "en": {
         "heading": "Omnidirectional vision",
         "summary": "Recovering depth from a camera array",
-        "title": "Where was each camera looking?",
+        "title": "Estimating camera poses and depth from panoramic imagery",
         "paragraphs": [
-          "During my master’s at Sogang University, I studied how to estimate camera poses in omnidirectional arrays and recover depth from multiple views using learning-based stereo."
+          "During my master’s at Sogang University, I studied indoor reconstruction with outward-facing camera arrays. I used the grid structure to estimate the position and orientation of each camera.",
+          "I then studied learning-based multi-view stereo to match surfaces across partially overlapping views and recover their depth."
         ],
         "result": ""
       },
@@ -1674,7 +1696,7 @@
         "summary": "카메라 보정 방식이 복원 결과에 미치는 영향을 비교했습니다",
         "title": "Understanding the Limitations of SfM-Based Camera Calibration on Multi-View Stereo Reconstruction",
         "paragraphs": [
-          "카메라 보정 방식에 따라 다중 시점 스테레오의 복원 결과가 어떻게 달라지는지 비교했습니다. 구조화된 실내 데이터에서 더 나은 복원 결과를 얻었습니다."
+          "카메라 포즈 추정 방식이 실내 3D 복원에 미치는 영향을 확인하기 위해 서로 다른 Structure-from-Motion 보정 결과를 Multi-View Stereo에 입력해 비교했습니다. 규칙적으로 촬영한 실내 데이터에서 비정형 데이터보다 복원 품질이 높았습니다."
         ],
         "result": ""
       },
@@ -1683,7 +1705,7 @@
         "summary": "How calibration affects stereo depth",
         "title": "Understanding the Limitations of SfM-Based Camera Calibration on Multi-View Stereo Reconstruction",
         "paragraphs": [
-          "We compared how camera calibrations affected multi-view stereo reconstruction. The structured indoor dataset gave better reconstructions than the unstructured data."
+          "We compared two Structure-from-Motion calibrations as inputs to two multi-view stereo methods to test how camera pose estimates affect reconstruction. Reconstructions were better on the structured indoor dataset than on unstructured data."
         ],
         "result": ""
       },
@@ -1709,7 +1731,7 @@
         "summary": "격자 형태로 찍은 영상에서 카메라 위치를 구했습니다",
         "title": "Structured Camera Pose Estimation for Mosaic-Based Omnidirectional Imaging",
         "paragraphs": [
-          "격자 형태로 얻은 영상에 맞춘 2DSfM을 제안했습니다. 카메라 자세와 공간 점을 함께 조정할 때 회전 벡터에 제약을 주었습니다."
+          "격자로 촬영한 전방위 영상에서 카메라 포즈를 추정하기 위해 배열 구조를 활용하는 Structure-from-Motion 기법인 2DSfM을 제안했습니다. Bundle Adjustment 단계에서 회전 벡터에 제약을 두고 카메라와 3D 점의 위치를 함께 조정했습니다."
         ],
         "result": ""
       },
@@ -1718,7 +1740,7 @@
         "summary": "Finding poses on a regular grid",
         "title": "Structured Camera Pose Estimation for Mosaic-Based Omnidirectional Imaging",
         "paragraphs": [
-          "Structured camera pose estimation for mosaic-based omnidirectional imaging: 2DSfM, a structure-from-motion method for images in structured 2D grids, plus a rotation-vector constraint in bundle adjustment. Joint first author."
+          "I co-developed 2DSfM, a Structure-from-Motion method that uses the grid layout of omnidirectional image sets. We constrained rotation vectors during bundle adjustment to refine camera poses and 3D points together."
         ],
         "result": ""
       },
@@ -1744,7 +1766,7 @@
         "summary": "딥러닝으로 카메라의 위치와 방향을 추정했습니다",
         "title": "전방위 Light Field 영상 획득을 위한 딥러닝 기반 카메라 포즈 추정",
         "paragraphs": [
-          "여러 방향에서 들어오는 빛을 기록하는 전방위 라이트 필드 영상을 얻기 위해 딥러닝으로 카메라의 위치와 방향을 추정했습니다."
+          "전방위 Light Field를 구성하려면 각 영상이 어느 위치에서 어느 방향을 향해 촬영됐는지 알아야 합니다. 이 카메라 포즈를 딥러닝으로 추정하는 방법을 연구했습니다."
         ],
         "result": ""
       },
@@ -1753,7 +1775,7 @@
         "summary": "Learning to estimate camera poses",
         "title": "Omnidirectional Light Field Image Acquisition Using Deep Learning-Based Camera Pose Estimation",
         "paragraphs": [
-          "Deep-learning-based camera pose estimation for acquiring omnidirectional light field images. First author."
+          "Building an omnidirectional light field requires knowing the position and viewing direction of each camera. I studied how to estimate these poses with deep learning."
         ],
         "result": ""
       },
@@ -1779,7 +1801,7 @@
         "summary": "한 장의 사진을 더 선명하게 만드는 신경망을 연구했습니다",
         "title": "Single Image Super Resolution via Jointly Trained Hardware Optimized Layer-wise Quantizer",
         "paragraphs": [
-          "한 장의 영상에서 해상도를 높이는 신경망과 하드웨어에 맞춘 계층별 양자화기를 함께 학습시켰습니다. 포스터로 발표했습니다."
+          "단일 영상 초해상도 모델을 하드웨어에 맞게 구현하기 위해 신경망의 각 계층에 양자화기를 적용했습니다. 복원 모델과 계층별 양자화기를 함께 학습하는 방법을 연구해 포스터를 발표했습니다."
         ],
         "result": ""
       },
@@ -1788,7 +1810,7 @@
         "summary": "Quantization for image reconstruction",
         "title": "Single Image Super Resolution via Jointly Trained Hardware Optimized Layer-wise Quantizer",
         "paragraphs": [
-          "Single-image super-resolution with a hardware-optimized, layer-wise quantizer trained jointly with the network (poster). First author."
+          "I studied how to adapt a single-image super-resolution network to hardware constraints. I trained the network jointly with a layer-wise quantizer and presented the work in a poster session."
         ],
         "result": ""
       },
@@ -1801,12 +1823,12 @@
     }
   ],
   "homepage": {
-    "lead": "3D 비전과 AI로 제품 제작과 검증에 쓰이는 도구를 만듭니다.|I build AI agents and 3D vision tools for product teams.",
+    "lead": "카메라를 보정하고 가전을 3D로 복원해 로봇이 집안일을 배울 가상 환경을 만듭니다.|I calibrate cameras and reconstruct appliances in 3D to build simulated homes for robot learning.",
     "roles": {
       "applied-ai": [
-        "agent",
-        "ar",
-        "nexa"
+        "scene",
+        "nexa",
+        "ar"
       ],
       "3d-vision": [
         "robot",
@@ -1821,24 +1843,24 @@
     },
     "cards": {
       "agent": [
-        "경량화 에이전트|Optimization agent",
-        "207.54 → 4.80 MB · 테스트 1건|207.54 → 4.80 MB · one test"
+        "3D 경량화 에이전트|3D optimization agent",
+        "테스트 모델 5 MB 이하|Test model ≤ 5 MB"
       ],
       "ar": [
-        "LG.com 모바일 AR|LG.com mobile AR",
-        "200여 개 모델|200+ models"
+        "미국 LG.com AR|LG.com US · AR",
+        "모델 200여 개 경량화|200+ models optimized"
       ],
       "nexa": [
-        "NEXA ONE|NEXA ONE",
-        "LG 가전 데이터셋 · PSNR +1.53 dB|LG appliance datasets · PSNR +1.53 dB"
+        "가전 3DGS 복원|3D appliances",
+        "PSNR +1.53 dB|PSNR +1.53 dB"
       ],
       "robot": [
-        "로봇 카메라|Robot camera",
-        "20px 초과 → 5px 미만|>20 px → <5 px"
+        "로봇 카메라 보정|Robot calibration",
+        "투영 오차 20 px 초과 → 5 px 미만|Error >20 px → <5 px"
       ],
       "mosaic": [
-        "MosaicMVS|MosaicMVS",
-        "IEEE TMM|IEEE TMM"
+        "전방위 깊이 추정|Panoramic depth",
+        "MosaicMVS · IEEE TMM|MosaicMVS · IEEE TMM"
       ],
       "display": [
         "실시간 시차|Head tracking",
@@ -1851,6 +1873,10 @@
       "cloth": [
         "의상 시뮬레이션|Cloth simulation",
         "|"
+      ],
+      "scene": [
+        "로봇 학습 환경|Robot training",
+        "집 안 배치와 작업 지시|Homes and tasks"
       ]
     },
     "tags": {
@@ -1893,22 +1919,22 @@
     },
     "studies": {
       "robot": [
-        "두 팔로 카메라를 보정하는 과정|Calibrating from both arms",
+        "팔의 두 윤곽을 맞추는 과정|Aligning the arm contours",
         [
           "관측|Observe",
-          "머리 카메라가 본 양팔의 윤곽을 SAM2로 분리했습니다.|SAM2 extracted the arm silhouettes in the head camera image."
+          "머리 카메라의 RGB 영상에서 SAM2로 양팔을 분리해 기준 마스크를 만들었습니다.|I used SAM2 to extract reference masks for both arms from the head cameras’ RGB images."
         ],
         [
-          "비교|Compare",
-          "관절 각도로 계산한 팔의 위치를 카메라 영상에 투영했습니다. 파란 점이 실제 팔의 윤곽에서 벗어난 부분을 확인했습니다.|The arm positions computed from joint angles were projected into the image. Blue points show the misalignment."
+          "투영|Project",
+          "URDF와 관절 각도로 구한 팔의 3D 모델을 초기 카메라 포즈에서 투영했습니다. 실제 윤곽과 어긋난 위치가 보정할 오차입니다.|I projected the articulated arm model into the image using the initial camera pose. The gap between the projected contour and the observed mask revealed the calibration error."
         ],
         [
-          "보정|Correct",
-          "두 윤곽이 겹치도록 렌즈 왜곡과 카메라 자세를 조정했습니다. CLOiD의 투영 오차는 20px 초과에서 5px 미만으로 줄었습니다.|Adjusting distortion and camera pose brought the two contours together. Projection error on CLOiD dropped from over 20 px to under 5 px."
+          "보정|Calibrate",
+          "렌즈 왜곡 계수 5개와 카메라 포즈 파라미터 6개를 함께 조정했습니다. 보정 후 팔의 투영 오차는 5 px 미만이었습니다.|I jointly optimized five lens distortion coefficients and six camera pose parameters. The resulting projection error was under 5 px."
         ]
       ],
       "views": [
-        "사진을 세 배로 늘려도 부족했던 이유|Why three times the images fell short",
+        "근접 사진이 오히려 화질을 낮췄을 때|Testing close-ups on the control panel",
         [
           "가설|Hypothesis",
           "일정한 간격으로 촬영하는 위치를 더 촘촘히 배치하면 작은 글자와 테두리도 잘 복원될까?|Would denser, uniformly spaced views recover fine print and edges?"
@@ -1923,26 +1949,26 @@
         ],
         [
           "실패와 수정|Recovery",
-          "한 장면의 초기 실험에서 근접 사진을 그대로 추가하자 화질이 떨어졌습니다. 사진을 잘라 학습해 손실을 회복했습니다. 다른 장면에서도 같은 효과가 나는지는 이 실험만으로 알 수 없습니다.|In one preliminary scene, adding close-ups directly hurt quality. Training with cropped images recovered the loss. This single scene does not establish generalization."
+          "한 장면에서 근접 사진을 그대로 추가하자 관심 영역의 PSNR이 35.02 dB에서 33.78 dB로 떨어졌습니다. 패치 단위로 잘라 학습하자 35.25 dB까지 회복했습니다.|In a single-scene experiment, adding full close-ups dropped PSNR in the region of interest from 35.02 to 33.78 dB. Training on cropped patches brought it to 35.25 dB."
         ]
       ],
       "agent": [
-        "마케터의 요청을 실행하는 에이전트|Turning a marketer’s request into a job",
+        "에이전트가 압축을 멈추는 기준|How the agent decides when to stop",
         [
           "도구 연결|Tools",
-          "MCP 도구만 사용한 자연어 시나리오 5개 중 4개가 성공했습니다. 서버 스레드에서 Blender 실행 환경 오류가 나서 별도 백그라운드 작업으로 분리했습니다.|Four of five scenarios passed with plain MCP tools. Blender context errors in server threads led to isolated headless jobs."
+          "MCP 서버 스레드에서 Blender를 실행할 때 오류가 발생해 변환 작업을 별도의 백그라운드 프로세스로 분리했습니다.|Blender failed when called from an MCP server thread, so I moved conversion into a separate headless process."
         ],
         [
           "측정|Measure",
-          "“웹용으로 최적화해 줘.” 입력을 검증하고 glTF Transform으로 자산의 상태를 측정합니다. 그림은 예시입니다. 테스트 모델은 207.54 MB, 삼각형 2,607,777개였습니다.|“Optimize for web.” Validate the input and measure it with glTF Transform. The illustrative model represents a test asset that started at 207.54 MB and 2,607,777 triangles."
+          "입력을 검증한 뒤 glTF Transform으로 파일 크기와 삼각형 수를 측정해 LangGraph 상태에 기록합니다.|After input validation, glTF Transform measures file size and triangle count. The agent stores both in the LangGraph state."
         ],
         [
           "판단|Decide",
-          "제가 설계한 LangGraph 상태 머신에서 LLM은 측정값과 목표를 보고 프리셋이나 조정 단계를 선택합니다. RapidCompact 실행 후 다시 측정하며 조정 단계는 최대 5회입니다.|In the LangGraph state machine I designed, the LLM chooses a preset or an adjustment based on measurements and targets. It measures again after RapidCompact, with up to five adjustment steps."
+          "LLM이 요청에 맞는 프리셋을 고릅니다. RapidCompact 실행 후에도 용량이 목표를 넘으면 측정값을 바탕으로 다음 설정을 정합니다.|The LLM chooses a preset for the request. If the RapidCompact output exceeds the size limit, the LLM uses the new measurements to adjust the next run."
         ],
         [
           "결과|Result",
-          "테스트 모델 한 개가 한 번의 실행으로 4.80 MB, 삼각형 231,456개가 됐습니다. 화면은 원리 설명용입니다. LG.com에 적용한 200여 개 모델은 별도의 자동화 파이프라인 실적입니다.|One test asset reached 4.80 MB and 231,456 triangles in one iteration. The illustration is schematic. The 200+ LG.com assets belong to a separate automation pipeline."
+          "웹용 최적화 테스트에서 모델 하나의 삼각형 수가 2,607,777개에서 231,456개로 줄었습니다. 에이전트는 최종 GLB와 측정 보고서를 반환합니다.|In the web optimization test, triangle count fell from 2,607,777 to 231,456 on one model. The agent returns the GLB and a measurement report."
         ]
       ],
       "nexa": [
@@ -1953,7 +1979,7 @@
         ],
         [
           "설계|Design",
-          "3ds Max 플러그인으로 설계 파일에서 카메라 위치와 표면 점을 직접 추출했습니다.|I built a 3ds Max plugin to obtain camera poses and surface points from the original design."
+          "V-Ray의 카메라 내부 파라미터와 포즈를 COLMAP 형식으로 내보냈습니다. Open3D로 여러 시점의 RGB-D 점군을 합치고 이상점을 제거했습니다.|I exported V-Ray camera intrinsics and poses in COLMAP format. I used Open3D to merge the RGB-D point clouds from multiple views and remove outliers."
         ],
         [
           "검증|Test",
