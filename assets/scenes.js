@@ -5,7 +5,7 @@ const {sin,cos,sqrt,abs,max,min,PI,hypot}=Math,T=2*PI;
 const labels={
  views:['위도·경도|Lat / long','균일 각도|Equal angles','외곽 메시|Outer mesh','조작부 집중|Panel focus'],
  nexa:['COLMAP','RGB · 희소|RGB · sparse','RGB + Depth','밀집 복원|Dense cloud'],
- scene:['프롬프트|Prompt','임의의 집|Generic home','구매 + 페르소나|Purchases + persona','가상 예시|Example'],
+ scene:['프롬프트|Prompt','임의의 집|Generic home','VLA/VLN','합성 데이터 예시|Synthetic data example'],
  display:['고정 시점|Fixed','정면|Front','시점 추적|Tracked','좌우로 이동|Move sideways'],
  agent:['3ds Max','원본|Source','자동 경량화|Automated','PBR + Mesh'],
  ar:['실제 공간|Room','배치 전|Before placement','모바일 AR|Mobile AR','TV 배치|Virtual TV'],

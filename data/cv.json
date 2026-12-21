@@ -1,9 +1,9 @@
 {
   "schema_version": "final-offer.site-public/v1",
   "updated": "2026-12-21",
-  "content_hash": "sha256:43b9389e2e2fc3ef37bd7cf3d5cbaf81cecbedde8586d79d234f8488ef259ad3",
+  "content_hash": "sha256:73bae80b0d1e9dbd9946b15e9784e663e2fe7b1be36de78f421636011a10c9ee",
   "site": {
-    "url": "https://woojunepark.github.io",
+    "url": "https://woojunepark.com",
     "cv_file_prefix": "CV_Woojune_Park",
     "equal_contribution_note": "# these authors contributed equally to this work"
   },
@@ -67,7 +67,7 @@
               "text": "Stood up Scenesmith agentic indoor-scene generation, SplatTalk 3D VQA and vLLM serving of Qwen3.6-35B across 2 L40S GPUs on a SLURM cluster; loaded Gaussian Splat scenes into NVIDIA Isaac Sim 6.0 and documented its splat rendering artifacts."
             },
             {
-              "text": "Prototyped a LangGraph pipeline for robot-learning simulation-scene context: household purchase records feed member personas, a simulated family discussion, appliance placement and long-horizon robot task queries; run on made-up sample data."
+              "text": "Built a LangGraph prototype that pairs home scenes with VLA/VLN task queries using anonymized records of real appliance purchases and virtual personas."
             },
             {
               "text": "Researched importance-weighted camera placement for Gaussian Splatting using image gradients, depth edges, SAM3 segmentation and OCR lifted into a 3D importance field; built a 23-scene appliance dataset and labeling tool. In a preliminary result on one scene, naive close-ups lowered important-region PSNR to 33.78 dB versus 35.02 dB orbit-only; a patch-crop training schedule recovered 34.98 dB and reached 35.25 dB."
@@ -504,9 +504,9 @@
   ],
   "projects": [
     {
-      "title": "NEXA — 3D Design Files to Gaussian Splatting Training Data",
+      "title": "3D Reconstruction of Low-Texture Appliances from CAD",
       "org": "LG Electronics CTO",
-      "summary": "NEXA ONE turns product design scenes into 3D Gaussian Splatting training datasets, exporting exact camera poses and 3D points instead of structure-from-motion. Structure-from-motion fails on repetitive and textureless surfaces; it failed on a massage-chair scene, while NEXA removes that estimation step.",
+      "summary": "I built NEXA ONE to improve Gaussian Splat inputs for smooth appliances with few features to match across images. The 3ds Max plugin extracts camera poses and depth from CAD scenes to produce dense point clouds.",
       "bullets": [
         {
           "text": "Showed NEXA point clouds are a drop-in input upgrade: on LG appliance datasets with method and parameters unchanged, average PSNR rose from 37.74 to 39.27 dB with NVIDIA NuRec (3DGUT) and from 34.63 to 38.00 dB with Postshot."
@@ -544,7 +544,7 @@
       },
       "page": {
         "slug": "nexa",
-        "title": "NEXA: 3D design files to Gaussian Splatting training data",
+        "title": "Improving Gaussian Splat inputs for low-texture appliances",
         "when": "2026",
         "hero": {
           "number": "39.27 dB",
@@ -799,9 +799,9 @@
       }
     },
     {
-      "title": "Physical AI Data — Robot Calibration, Simulation and Scene Context",
+      "title": "Robot Camera Calibration and Synthetic Training Data for VLA/VLN",
       "org": "LG Electronics CTO",
-      "summary": "Synthetic ground-truth data, target-less camera calibration for LG's CLOiD humanoid robot, and research systems for simulation, 3D VQA and vision-language navigation. A LangGraph scene-context prototype runs on made-up sample data for robot learning.",
+      "summary": "I calibrated robot cameras and built a LangGraph prototype that generates home scenes and matching robot tasks from anonymized records of real appliance purchases and virtual personas.",
       "bullets": [
         {
           "text": "Calibrated CLOiD's uncalibrated head RGB cameras without a calibration target: SAM2 arm segmentation, forward-kinematics pose initialization and optimization of 5 distortion and 6 pose parameters against the robot's 3D model cut projection error from over 20 px to under 5 px."
@@ -816,7 +816,7 @@
           "text": "Reproduced the evaluation of a Gaussian-Splatting-based vision-language navigation foundation model: 6,000 episodes over 938 scenes in about 100 hours on 2 GPUs, to size compute before adopting it."
         },
         {
-          "text": "Prototyped a LangGraph pipeline that turns a household purchase record into simulation-scene context for robot learning: member personas (NVIDIA Nemotron Persona Korean), a simulated family discussion, appliance placement and long-horizon robot task queries; run on made-up sample data."
+          "text": "Built a LangGraph agent to generate synthetic data for VLA/VLN training. Actual purchase records determine the appliances. Virtual personas inform their placement and the tasks a robot can perform in the home."
         }
       ],
       "tags": [
@@ -838,7 +838,7 @@
       },
       "page": {
         "slug": "physical-ai-data",
-        "title": "Physical AI data: robot calibration, simulation and scene context",
+        "title": "Robot camera calibration and synthetic data for VLA/VLN",
         "when": "2026",
         "hero": {
           "number": "< 5 px",
@@ -916,8 +916,8 @@
               },
               {
                 "when": "2026-06",
-                "title": "A LangGraph prototype turns a household purchase record into simulation-scene context for robot learning.",
-                "text": "Member personas (NVIDIA Nemotron Persona Korean), a simulated family discussion, appliance placement and long-horizon robot task queries. Run on made-up sample data."
+                "title": "Synthetic home scenes and task queries for VLA/VLN",
+                "text": "My LangGraph prototype selects appliances from anonymized records of real purchases. It samples virtual personas from NVIDIA Nemotron-Personas-Korea and uses their routines to generate household layouts and matching robot task queries."
               }
             ]
           },
@@ -1022,13 +1022,13 @@
       }
     },
     {
-      "title": "Importance-Weighted Camera Placement for Gaussian Splatting",
+      "title": "Camera Placement for Fine Text and Edges on Appliances",
       "org": "LG Electronics CTO",
       "stat": {
         "number": "+0.14 dB",
         "text": "at most, from tripling a capture from 300 to 900 uniformly placed images; adding views uniformly saturates"
       },
-      "summary": "Research on importance-weighted camera placement, lifting image gradients, depth edges, SAM3 segmentation and OCR into a 3D importance field for camera selection. Results are preliminary; the close-up training experiment covers one scene.",
+      "summary": "I combined OCR, semantic segmentation and depth edges to identify controls and select camera angles that reveal small labels and corners. The close-up training experiment covers one scene.",
       "bullets": [
         {
           "text": "Researched per-view importance heatmaps lifted into a 3D importance field for Gaussian Splatting camera selection; built a 23-scene appliance dataset and a labeling tool."
@@ -1248,21 +1248,23 @@
       ],
       "ko": {
         "heading": "3DGS 촬영 위치 최적화",
-        "summary": "글자와 버튼이 흐려지는 곳에 촬영 시점을 집중했습니다",
-        "title": "촬영할 위치를 제품의 형상과 조작부에 맞췄습니다",
+        "summary": "글자와 모서리가 흐려지는 조작부에 촬영 시점을 집중했습니다",
+        "title": "글자와 모서리가 잘 보이는 촬영 각도를 찾았습니다",
         "paragraphs": [
           "가전의 버튼과 표시창을 선명하게 복원하려고 촬영 수를 300장에서 900장으로 늘렸지만, 균일하게 배치한 카메라로는 PSNR이 최대 0.14 dB만 올랐습니다.",
-          "저는 제품에 쏜 광선이 표면에 닿는 곳마다 구를 놓고, 구들을 합친 외곽 메시 위에 카메라를 고르게 배치했습니다. 그다음 OCR로 찾은 글자와 깊이 경계를 3D 공간에 표시해 조작부가 잘 보이는 방향에 촬영 시점을 집중했습니다."
+          "제품에 쏜 광선이 표면에 닿는 지점마다 구를 놓고, 구들을 합친 외곽 메시 위에 카메라를 고르게 배치했습니다.",
+          "OCR로 글자를, 시멘틱 분할로 버튼과 표시창을, 깊이 경계로 모서리를 찾았습니다. 이 정보를 3차원 공간에 모아 조작부가 잘 보이는 방향에 촬영 시점을 집중했습니다."
         ],
         "result": ""
       },
       "en": {
         "heading": "Camera placement for 3DGS",
-        "summary": "Focusing capture on small labels and controls",
-        "title": "Choosing views that reveal the control panel",
+        "summary": "Choosing views that reveal small labels and edges on control panels",
+        "title": "Choosing camera angles for small labels and edges",
         "paragraphs": [
           "I wanted to recover small labels and buttons on appliances. Increasing evenly spaced views from 300 to 900 improved PSNR by at most 0.14 dB.",
-          "I cast sparse rays at the product, placed a sphere at each hit and distributed cameras over the outer surface of their union. I then projected OCR detections and depth edges into a 3D importance field to select more views of the controls."
+          "I cast sparse rays at the appliance, placed a sphere at each surface hit and distributed cameras over the outer surface of the combined spheres.",
+          "I used OCR to locate text, semantic segmentation to identify buttons and displays, and depth edges to find corners. I projected these cues into a 3D importance field to select views of the controls."
         ],
         "result": ""
       },
@@ -1286,23 +1288,23 @@
         "Postshot"
       ],
       "ko": {
-        "heading": "가전 3D 복원 자동화",
-        "summary": "가전 설계 파일에서 3DGS 학습용 카메라 포즈와 점군을 추출합니다",
-        "title": "설계 파일에서 가전 복원용 초기 점군을 만들었습니다",
+        "heading": "가전 3차원 복원 자동화",
+        "summary": "특징점이 적은 가전의 설계 파일에서 카메라 포즈와 점군을 추출합니다",
+        "title": "가전 설계 데이터로 Gaussian Splat 입력을 개선했습니다",
         "paragraphs": [
           "매끈한 가전 표면에서는 사진끼리 대응하는 특징점이 적어 Structure-from-Motion(SfM)으로 카메라 포즈를 추정하기 어렵습니다. 저는 3ds Max 플러그인 NEXA ONE을 만들어 설계 장면에서 카메라 포즈와 깊이를 직접 추출했습니다.",
-          "제품 형상에 맞춰 가상 카메라를 자동 배치한 뒤 V-Ray로 RGB 영상과 깊이 맵을 함께 렌더링했습니다. 각 픽셀을 3D 공간으로 역투영해 3D Gaussian Splatting(3DGS) 학습에 쓸 조밀한 초기 점군을 만들었습니다.",
+          "제품 형상에 맞춰 가상 카메라를 자동으로 배치한 뒤 V-Ray로 RGB 영상과 깊이 맵을 함께 렌더링했습니다. 각 픽셀을 3차원 공간으로 역투영해 Gaussian Splat 학습에 쓸 조밀한 입력 점군을 만들었습니다.",
           "LG 가전 데이터셋에서 NuRec의 학습 설정을 고정하고 초기 점군만 교체했을 때 평균 PSNR이 37.74 dB에서 39.27 dB로 올랐습니다."
         ],
         "result": "LG 가전 데이터셋 평균 PSNR 37.74 → 39.27 dB"
       },
       "en": {
-        "heading": "3D appliance reconstruction",
-        "summary": "Generating 3DGS training data from product designs",
-        "title": "Reconstructing appliances with few visual features",
+        "heading": "Automated 3D appliance reconstruction",
+        "summary": "Extracting camera poses and point clouds from CAD for low-texture appliances",
+        "title": "Improving Gaussian Splat inputs with appliance CAD data",
         "paragraphs": [
           "Smooth appliance surfaces offer few features for Structure-from-Motion (SfM) to match across views. I built NEXA ONE, a 3ds Max plugin that uses the camera poses and depth available in the design scene.",
-          "I automated camera placement around the product’s shape, rendered RGB and depth maps in V-Ray and back-projected the pixels into a dense initial point cloud for 3D Gaussian Splatting (3DGS).",
+          "I placed virtual cameras automatically around the product, rendered RGB and depth maps in V-Ray and back-projected the pixels to create a dense point cloud for Gaussian Splat training.",
           "On LG appliance datasets, replacing only the initial point cloud raised mean PSNR from 37.74 to 39.27 dB with the same NuRec training settings."
         ],
         "result": "Mean PSNR on LG appliances 37.74 → 39.27 dB"
@@ -1324,25 +1326,25 @@
         "Nemotron"
       ],
       "ko": {
-        "heading": "로봇 학습용 가상 환경",
-        "summary": "가전 구매 목록을 바탕으로 집 안 배치와 로봇의 할 일을 만듭니다",
-        "title": "집 안에 있는 가전에 맞춰 로봇의 작업을 생성했습니다",
+        "heading": "VLA/VLN 학습용 합성 데이터 생성",
+        "summary": "실제 구매 내역과 가상 페르소나로 집과 로봇 작업 지시를 함께 생성합니다",
+        "title": "집 안 환경과 VLA/VLN Task Query를 함께 생성했습니다",
         "paragraphs": [
-          "“스타일러에서 운동복을 꺼내 세탁기에 넣어 줘.” 이 지시를 실행하려면 두 가전이 같은 집에 있어야 합니다. 저는 로봇의 언어 기반 내비게이션(VLN)과 시각·언어·행동(VLA) 모델 학습을 위해 Isaac Sim용 장면과 작업 지시를 함께 설계했습니다.",
-          "제가 구현한 LangGraph 에이전트는 익명화된 구매 목록을 기준으로 LG 가전 3DGS 에셋을 고릅니다. 연령·지역·성별을 조건으로 NVIDIA Nemotron-Personas-Korea에서 가상 페르소나를 뽑아, 그 사람의 생활 습관에 맞는 집 안 배치와 작업 지시를 생성합니다.",
-          "가상의 구매 내역으로 프로토타입을 검증했습니다. 예시의 세탁기와 스타일러는 구매 내역을, 운동 매트와 운동복 세탁 지시는 거주자의 운동 습관을 반영했습니다."
+          "“스타일러에서 운동복을 꺼내 세탁기에 넣어 줘.” 로봇이 이 지시를 수행하려면 집에 두 가전이 모두 있어야 합니다. 저는 VLA와 VLN 학습용 합성 데이터를 만들기 위해 Isaac Sim용 주거 환경과 그 안에서 수행할 작업 지시를 함께 생성하는 LangGraph 에이전트를 개발했습니다.",
+          "익명화한 실제 가전 구매 내역을 바탕으로 LG 가전 3DGS 에셋을 선택했습니다. 연령·지역·성별을 조건으로 NVIDIA Nemotron-Personas-Korea에서 가상 페르소나를 샘플링하고, 생활 습관을 집 안 배치와 작업 지시에 반영했습니다.",
+          "예시에서 세탁기와 스타일러는 구매 내역을 반영했습니다. 운동 매트와 운동복 세탁 요청은 운동을 좋아하는 가상 거주자의 생활 습관에서 나왔습니다."
         ],
         "result": ""
       },
       "en": {
-        "heading": "Simulated homes for robot learning",
-        "summary": "Generating a home and robot instructions from the same purchase history",
-        "title": "Matching robot tasks to the appliances in a home",
+        "heading": "Synthetic training data for VLA/VLN",
+        "summary": "Generating homes and robot tasks from real purchases and virtual personas",
+        "title": "Generating home scenes and matching VLA/VLN task queries",
         "paragraphs": [
-          "“Take my workout clothes out of the Styler and put them in the washer.” To carry out this request, a robot needs both appliances in the same home.",
-          "I prototyped a LangGraph agent to generate scene descriptions for Isaac Sim alongside robot instructions for vision-and-language navigation (VLN) and vision-language-action (VLA) training.",
-          "I designed the pipeline to select LG appliance 3DGS assets from anonymized purchase records and sample a resident from NVIDIA Nemotron-Personas-Korea by age, region and gender. The resident’s routines informed the layout and multi-step tasks.",
-          "I tested the prototype with synthetic purchase records. In this example, the purchases supply the washer and Styler. The resident’s exercise routine explains the yoga mat and the laundry request."
+          "“Take my workout clothes out of the Styler and put them in the washer.” A robot can only complete this task if both appliances are in the home.",
+          "I built a LangGraph agent to generate synthetic training data for vision-language-action (VLA) models and vision-and-language navigation (VLN). It pairs home scenes for Isaac Sim with task queries a robot can carry out in those scenes.",
+          "I selected LG appliance 3DGS assets from anonymized records of actual purchases. I sampled virtual personas from NVIDIA Nemotron-Personas-Korea by age, region and gender, then used their routines to guide the layout and task queries.",
+          "In the example, the purchase history determines the washer and Styler. The virtual resident’s exercise routine explains the yoga mat and the laundry request."
         ],
         "result": ""
       },
@@ -1855,8 +1857,8 @@
         "모델 200여 개 경량화|200+ models optimized"
       ],
       "nexa": [
-        "특징점이 적은 가전 표면|Low-texture surfaces",
-        "CAD 기반 Gaussian Splatting 초기화로 평균 PSNR +1.53 dB|I seeded Gaussian Splatting from CAD, raising mean PSNR by 1.53 dB."
+        "특징점이 적은 가전의 3차원 복원|3D reconstruction of low-texture appliances",
+        "CAD 기반 Gaussian Splat 입력 개선으로 평균 PSNR +1.53 dB|I improved Gaussian Splat inputs using CAD data, raising mean PSNR by 1.53 dB."
       ],
       "robot": [
         "로봇 카메라 보정|Robot calibration",
@@ -1879,12 +1881,12 @@
         "|"
       ],
       "scene": [
-        "집마다 다른 가전과 일상|Different households",
-        "가상 구매 내역과 페르소나로 집과 로봇 작업을 함께 생성하는 AI 에이전트 개발|I built an agent that turns sample purchases and personas into rooms and robot tasks."
+        "VLA/VLN 합성 데이터 생성|Synthetic data for VLA/VLN",
+        "실제 구매 내역과 가상 페르소나로 집과 VLA/VLN Task Query를 함께 생성하는 AI 에이전트 개발|I built an AI agent that generates homes and VLA/VLN task queries from real purchase records and virtual personas."
       ],
       "views": [
         "흐릿한 글자와 모서리|Blurry labels and edges",
-        "OCR과 깊이 경계로 조작부를 찾아 촬영 시점 재배치|I used OCR and depth edges to aim cameras at control panels."
+        "OCR, 시멘틱, 깊이 경계로 조작부를 찾아 촬영 시점 재배치|I used OCR, semantic segmentation and depth edges to focus on control panels."
       ]
     },
     "tags": {
@@ -1953,7 +1955,7 @@
         ],
         [
           "방향 전환|Decision",
-          "글자와 경계가 있는 위치를 3D 공간에 표시하고 그 부분이 잘 보이는 각도를 찾았습니다.|I marked lettering and edges in 3D and searched for angles that showed those regions clearly."
+          "OCR, 시멘틱 분할, 깊이 경계로 찾은 글자와 조작부, 모서리를 3차원 공간에 표시하고 이들이 잘 보이는 각도를 찾았습니다.|I mapped text, controls and edges into 3D using OCR, semantic segmentation and depth boundaries, then selected camera angles that revealed those details."
         ],
         [
           "실패와 수정|Recovery",
