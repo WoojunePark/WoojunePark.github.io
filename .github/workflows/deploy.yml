@@ -38,6 +38,7 @@ jobs:
         name: Build site and PDF
         env:
           CHROME: /usr/bin/google-chrome
+          CF_WEB_ANALYTICS_TOKEN: ${{ vars.CF_WEB_ANALYTICS_TOKEN }}
         run: python build.py --pdf
       - if: steps.data.outputs.ready == 'true'
         uses: actions/configure-pages@v6

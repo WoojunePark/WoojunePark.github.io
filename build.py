@@ -13,6 +13,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -892,6 +893,22 @@ def render_pdf(src: Path, dest: Path) -> None:
         sys.exit(f"PDF was not written: {dest}")
 
 
+def analytics_script(token: str) -> str:
+    if not token:
+        return ""
+    if not re.fullmatch(r"[0-9a-f]{32}", token):
+        raise ValueError("Expected a Cloudflare Web Analytics site token")
+    return """<script>
+if (location.origin === "https://woojunepark.com" &&
+    navigator.globalPrivacyControl !== true && navigator.doNotTrack !== "1") {
+  const beacon = document.createElement("script");
+  beacon.src = "https://static.cloudflareinsights.com/beacon.min.js";
+  beacon.dataset.cfBeacon = '{"token":"%s","spa":false}';
+  document.head.appendChild(beacon);
+}
+</script>""" % token
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--pdf", action="store_true")
@@ -901,9 +918,12 @@ def main() -> None:
     missing = [f for f in assets_used(data) if not (ROOT / f).is_file()]
     if missing:
         sys.exit("files named in data/cv.json are missing from this repository: " + ", ".join(missing))
+    analytics = analytics_script(os.getenv("CF_WEB_ANALYTICS_TOKEN", ""))
     if OUT.exists():
         shutil.rmtree(OUT)
     for rel, html in build(data):
+        if analytics and rel.endswith("index.html"):
+            html = html.replace("</body>", analytics + "</body>")
         f = OUT / rel
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(html, encoding="utf-8")
