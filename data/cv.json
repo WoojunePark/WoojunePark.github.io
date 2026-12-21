@@ -1,7 +1,7 @@
 {
   "schema_version": "final-offer.site-public/v1",
   "updated": "2026-12-21",
-  "content_hash": "sha256:8c0783e9a6cc50b8822e1efae554d039146410017b93201675ca82645b271883",
+  "content_hash": "sha256:14d206a12429e193fc0365e227f750ac618117e70006e3d1be255d789b087bfe",
   "site": {
     "url": "https://woojunepark.com",
     "cv_file_prefix": "CV_Woojune_Park",
@@ -15,7 +15,7 @@
       "Woo-June Park",
       "박우준"
     ],
-    "headline": "Senior Researcher, LG Electronics CTO",
+    "headline": "Senior Researcher, LG Electronics CTO Division",
     "location": "Seoul, Korea",
     "photo": "assets/photo.jpg",
     "links": [
@@ -46,7 +46,7 @@
   ],
   "experience": [
     {
-      "org": "LG Electronics, CTO",
+      "org": "LG Electronics CTO Division",
       "place": "Seoul, Korea",
       "roles": [
         {
@@ -505,7 +505,7 @@
   "projects": [
     {
       "title": "3D Reconstruction of Low-Texture Appliances from CAD",
-      "org": "LG Electronics CTO",
+      "org": "LG Electronics CTO Division",
       "summary": "I built NEXA ONE to improve Gaussian Splat inputs for smooth appliances with few features to match across images. The 3ds Max plugin extracts camera poses and depth from CAD scenes to produce dense point clouds.",
       "bullets": [
         {
@@ -641,7 +641,7 @@
     },
     {
       "title": "3D Asset Optimization Agent (MCP + LangGraph)",
-      "org": "LG Electronics CTO, 3D Graphics",
+      "org": "LG Electronics CTO Division, 3D Graphics",
       "summary": "\nAn MCP-based tool that lets marketers run 3D asset optimization on their own, later extended into a\nself-improving LangGraph agent with agentic optimization loops.",
       "bullets": [
         {
@@ -800,7 +800,7 @@
     },
     {
       "title": "Robot Camera Calibration and Synthetic Training Data for VLA/VLN",
-      "org": "LG Electronics CTO",
+      "org": "LG Electronics CTO Division",
       "summary": "I calibrated robot cameras and built a LangGraph prototype that generates home scenes and matching robot tasks from anonymized records of real appliance purchases and virtual personas.",
       "bullets": [
         {
@@ -937,7 +937,7 @@
     },
     {
       "title": "3D Gaussian Splatting Interactive Display Demo (2025)",
-      "org": "LG Electronics CTO, 3D Graphics",
+      "org": "LG Electronics CTO Division, 3D Graphics",
       "stat": {
         "number": "4K",
         "text": "rendered in real time, at a quality comparable to V-Ray output that takes about 40 minutes per frame"
@@ -979,7 +979,7 @@
     },
     {
       "title": "Automated 3D Asset Optimization for Mobile AR on LG.com",
-      "org": "LG Electronics CTO, 3D Graphics",
+      "org": "LG Electronics CTO Division, 3D Graphics",
       "stat": {
         "number": "4 MB",
         "text": "average file size, down from about 4 GB, over 200+ assets; individual assets vary widely"
@@ -1023,7 +1023,7 @@
     },
     {
       "title": "Camera Placement for Fine Text and Edges on Appliances",
-      "org": "LG Electronics CTO",
+      "org": "LG Electronics CTO Division",
       "stat": {
         "number": "+0.14 dB",
         "text": "at most, from tripling a capture from 300 to 900 uniformly placed images; adding views uniformly saturates"
@@ -2019,7 +2019,7 @@
           0,
           2
         ],
-        "label": "LG전자 CTO부문 · XR Task 이동|LG Electronics CTO · Moved to XR Task",
+        "label": "LG전자 CTO부문 · XR Task 이동|LG Electronics CTO Division · Moved to XR Task",
         "logo": "lg"
       },
       {
@@ -2028,7 +2028,7 @@
         "fields": [
           2
         ],
-        "label": "LG전자 CTO부문 입사 · 3D Graphics|Joined LG Electronics CTO · 3D Graphics",
+        "label": "LG전자 CTO부문 입사 · 3D Graphics|Joined LG Electronics CTO Division · 3D Graphics",
         "logo": "lg"
       },
       {
