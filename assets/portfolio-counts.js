@@ -14,6 +14,9 @@
     if (!document.referrer) return "direct";
     const host = new URL(document.referrer).hostname;
     if (host === location.hostname) return "internal";
+    if (["chatgpt.com", "www.chatgpt.com", "chat.openai.com"].includes(host)) return "chatgpt";
+    if (["claude.ai", "www.claude.ai"].includes(host)) return "claude";
+    if (["perplexity.ai", "www.perplexity.ai"].includes(host)) return "perplexity";
     for (const name of ["linkedin", "google", "github", "naver"]) {
       if (host === name + ".com" || host.endsWith("." + name + ".com")) return name;
     }
