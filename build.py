@@ -814,15 +814,60 @@ def cv_markdown(data: dict) -> str:
     return "\n".join(out) + "\n"
 
 
+def project_markdown(data: dict, prj: dict, base: str) -> str:
+    """Mirror the public project page using only fields shown in the HTML."""
+    pg = prj["page"]
+    meta = " · ".join(str(v) for v in (prj.get("org"), pg.get("when")) if v)
+    out = [f'# {pg["title"]}', "", meta, "", f'[Project page]({base}/portfolio/{pg["slug"]}/)', "",
+           prj.get("summary", "").strip(), ""]
+    if hero := pg.get("hero"):
+        out += [f'**{hero["number"]}** {hero["text"]}', "", hero["note"], ""]
+    for fact in pg.get("facts") or []:
+        out.append(f'- **{fact["number"]}** {fact["text"]}')
+    for sec in pg.get("sections") or []:
+        out += ["", f'## {sec["title"]}', ""]
+        if sec.get("note"):
+            out += [sec["note"], ""]
+        for i, step in enumerate(sec.get("steps") or [], 1):
+            out.append(f'{i}. **{step["title"]}** {" ".join(step["text"].split())}')
+            for field in ("calls", "back", "output"):
+                detail = step.get(field)
+                if isinstance(detail, dict):
+                    detail = " · ".join(str(detail[k]) for k in ("label", "kind", "name") if detail.get(k))
+                if detail:
+                    out.append(f"   - {detail}")
+        if fig := sec.get("figure"):
+            out += ["", f'[{fig.get("heading") or "Diagram"}]({base}/{fig["file"]})']
+            for field in ("alt", "caption", "credit"):
+                if fig.get(field) and fig[field] not in out:
+                    out += ["", fig[field]]
+            if str(fig.get("source", "")).startswith("http"):
+                out += ["", f'[Source]({fig["source"]})']
+        for row in sec.get("items") or []:
+            when = f'{row["when"]} · ' if row.get("when") else ""
+            out.append(f'- {when}**{row["title"]}** {" ".join(row["text"].split())}')
+        for paragraph in sec.get("paragraphs") or []:
+            out += [paragraph["text"].strip(), ""]
+        if related := sec.get("related"):
+            other = next((x for x in data["projects"] if x["title"] == related["project"]), None)
+            if other:
+                out += [f'{related["text"]} [{other["title"]}]({project_href(other, base + "/")})', ""]
+        if sec.get("tags") and prj.get("tags"):
+            out += [", ".join(prj["tags"]), ""]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip() + "\n"
+
+
 def llms_txt(data: dict) -> str:
     p, base = data["profile"], (data.get("site", {}).get("url") or "").rstrip("/")
     native = f' ({p["name_native"]})' if p.get("name_native") else ""
-    pages = [f"- [CV as Markdown]({base}/cv.md): the complete CV in plain text",
+    pages = [f"- [Full CV and project details]({base}/llms-full.txt)",
+             f"- [CV as Markdown]({base}/cv.md): the complete CV in plain text",
              f"- [CV as PDF]({base}/files/{CV_EN})", f"- [CV]({base}/cv/): experience, education, publications",
              f"- [Publications]({base}/publications/): summaries, keywords, abstracts and figures, with schema.org JSON-LD"]
     if data.get("projects"):
         pages.append(f"- [Portfolio]({base}/portfolio/): projects")
-        pages += [f'- [{x["page"]["title"]}]({base}/portfolio/{x["page"]["slug"]}/): how the project works, step by step'
+        pages += [f'- [{x["page"]["title"]}]({base}/portfolio/{x["page"]["slug"]}/index.md) '
+                  f'([HTML]({base}/portfolio/{x["page"]["slug"]}/))'
                   for x in data["projects"] if x.get("page")]
     about = "\n\n".join(a["text"] for a in data.get("about") or [])
     return (f'# {p["name"]}{native}\n\n> {p.get("headline", "")} · {p.get("location", "")}\n\n{about}\n\n'
@@ -843,13 +888,16 @@ def build(data: dict) -> list[tuple[str, str]]:
         if about and len(about) + len(a["text"]) > 300:
             break
         about = (about + " " + a["text"]).strip()
+    markdown = cv_markdown(data)
+    # A literal authorship marker should not create another top-level heading.
+    full = [markdown.rstrip().replace("\n# these authors", "\n\\# these authors")]
     pages = [
         ("index.html", page(data, f'{name}: {p.get("headline", "")}', "about", home_html(data), 0, about)),
         ("cv/index.html", page(data, f"CV: {name}", "cv", cv, 1, f"Curriculum vitae of {who}: experience, education, publications and patents.")),
         ("publications/index.html", page(data, f"Publications: {name}", "publications", pubs, 1,
                                          f"Publications and patents of {who}, with summaries, keywords, abstracts and figures.")),
         ("cv/print.html", print_page(data)),
-        ("cv.md", cv_markdown(data)),
+        ("cv.md", markdown),
         ("llms.txt", llms_txt(data)),
         ("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {base}/sitemap.xml\n"),
     ]
@@ -861,9 +909,13 @@ def build(data: dict) -> list[tuple[str, str]]:
         for x in data["projects"]:
             if x.get("page"):
                 rel = f'portfolio/{x["page"]["slug"]}/'
+                detail = project_markdown(data, x, base)
+                pages.append((rel + "index.md", detail))
+                full.append(re.sub(r"^(#+) ", r"#\1 ", detail.rstrip(), flags=re.MULTILINE))
                 pages.append((rel + "index.html", page(data, f'{x["page"]["title"]}: {name}', "portfolio",
                                                        project_page_html(data, x), 2, x.get("summary", ""), rel)))
                 urls.append(rel)
+    pages.append(("llms-full.txt", "\n\n---\n\n".join(full) + "\n"))
     sitemap = "".join(f"<url><loc>{base}/{u}</loc><lastmod>{data['updated']}</lastmod></url>" for u in urls)
     pages.append(("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n'
                                  f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{sitemap}</urlset>\n'))
