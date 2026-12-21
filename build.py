@@ -88,7 +88,7 @@ def source_link(url: str | None) -> str:
     head, _, rest = str(url).partition(" ")
     if head.startswith("http"):
         host = head.split("//", 1)[-1].split("/", 1)[0]
-        return f'<a href="{escape(head)}">{escape(host)}</a>' + (f" {escape(rest)}" if rest else "")
+        return f'<a href="{escape(head)}" target="_blank" rel="noopener">{escape(host)}</a>' + (f" {escape(rest)}" if rest else "")
     return escape(str(url))
 
 
@@ -129,7 +129,7 @@ def figure_html(fig: dict | None, up: str, cls: str) -> str:
     dims = f' width="{size[0]}" height="{size[1]}"' if size else ""
     if size and size[0] > 2.5 * size[1]:
         cls += " wide"   # a wide diagram gets the full row on the Publications page
-    return (f'<figure class="{cls}"><a href="{up}{escape(fig["file"])}"><img src="{up}{escape(fig["file"])}" '
+    return (f'<figure class="{cls}"><a href="{up}{escape(fig["file"])}" target="_blank" rel="noopener"><img src="{up}{escape(fig["file"])}" '
             f'alt="{escape(alt)}"{dims} loading="lazy" decoding="async"></a>'
             f'<figcaption>{cap}{"".join(extra)}</figcaption></figure>')
 
@@ -227,9 +227,9 @@ def pub_entry(data: dict, pub: dict, me: set[str], rich: bool = False, up: str =
               tag: str = "h4") -> str:
     title = escape(pub["title"])
     if pub.get("doi"):
-        title = f'<a href="https://doi.org/{escape(pub["doi"])}">{title}</a>'
+        title = f'<a href="https://doi.org/{escape(pub["doi"])}" target="_blank" rel="noopener">{title}</a>'
     elif brief and pub.get("id"):
-        title = f'<a href="{up}publications/#{escape(pub["id"])}">{title}</a>'
+        title = f'<a href="{up}publications/#{escape(pub["id"])}" target="_blank" rel="noopener">{title}</a>'
     if pub.get("title_en"):
         title += f' <span class="title-en">({escape(pub["title_en"])})</span>'
     details = f", {escape(pub['details'])}" if pub.get("details") else ""
@@ -408,8 +408,11 @@ FONT = "assets/fonts/archivo-latin-wght-normal.woff2"
 
 
 def links_html(data: dict, up: str, cls: str = "links") -> str:
-    items = [f'<li><a href="{escape(l["url"])}" rel="me">{escape(l["label"])}</a></li>'
-             for l in data["profile"].get("links") or []]
+    items = []
+    for link in data["profile"].get("links") or []:
+        url = link["url"]
+        attrs = 'target="_blank" rel="me noopener"' if url.startswith(("https://", "http://")) else 'rel="me"'
+        items.append(f'<li><a href="{escape(url)}" {attrs}>{escape(link["label"])}</a></li>')
     items.append(f'<li><a href="{up}files/{CV_EN}" download="{CV_EN}">CV (PDF)</a></li>')
     return f'<ul class="{cls}">{"".join(items)}</ul>'
 
@@ -485,8 +488,8 @@ def page(data: dict, title: str, active: str, body: str, depth: int, description
 """
     if interactive:
         fallback = ('<noscript><style>body>header,body>main,.bar,body>footer{display:none}</style>'
-                    '<h1>' + escape(p["name"]) + '</h1><p><a href="cv/">CV</a> · '
-                    '<a href="portfolio/">Portfolio</a> · <a href="publications/">Publications</a> · '
+                    '<h1>' + escape(p["name"]) + '</h1><p><a href="cv/" target="_blank" rel="noopener">CV</a> · '
+                    '<a href="portfolio/" target="_blank" rel="noopener">Portfolio</a> · <a href="publications/" target="_blank" rel="noopener">Publications</a> · '
                     f'<a href="files/{CV_EN}" download="{CV_EN}">PDF</a></p></noscript>')
         return head + fallback + timeline_html(data) + "</body></html>\n"
     return head + f"""<a class="skip" href="#main">Skip to content</a>
@@ -496,7 +499,7 @@ def page(data: dict, title: str, active: str, body: str, depth: int, description
 <main id="main" class="wrap">{body}</main>
 <footer class="foot"><div class="wrap"><p class="foot-name">{escape(p["name"])}</p>{links_html(data, up, "foot-links")}
 <p class="foot-note">Last updated {long_date(data["updated"])}. Generated from a sourced career record.
-Plain text: <a href="{up}cv.md">cv.md</a></p></div></footer>
+Plain text: <a href="{up}cv.md" target="_blank" rel="noopener">cv.md</a></p></div></footer>
 </body></html>
 """
 
@@ -563,7 +566,7 @@ def project_card(prj: dict, up: str, home: bool = False) -> str:
     h, has_page = ("h3" if home else "h2"), bool(prj.get("page"))
     title = escape(prj["title"])
     if has_page or home:
-        title = f'<a href="{project_href(prj, up)}">{title}</a>'
+        title = f'<a href="{project_href(prj, up)}" target="_blank" rel="noopener">{title}</a>'
     meta = " · ".join(x for x in (escape(prj.get("org", "")), fmt_range(prj.get("from"), prj.get("to"))) if x)
     st = project_stat(prj)
     num = (f'<div class="card-num"><b>{escape(st["number"])}</b><p>{escape(st["text"])}</p></div>') if st else ""
@@ -571,7 +574,7 @@ def project_card(prj: dict, up: str, home: bool = False) -> str:
     if fig and not str(fig.get("source") or "").startswith("http"):
         fig = {**fig, "caption": ""}     # a diagram drawn for the site says it in its boxes; its alt text describes it
     img = figure_html(fig, up, "card-fig")
-    go = (f'<p class="card-go"><a class="go" href="{project_href(prj, up)}"><span>How it works</span>'
+    go = (f'<p class="card-go"><a class="go" href="{project_href(prj, up)}" target="_blank" rel="noopener"><span>How it works</span>'
           f'<span aria-hidden="true">→</span></a></p>') if has_page else ""
     more = ""
     if not home and not has_page and prj.get("bullets"):
@@ -591,10 +594,10 @@ def more_work(projects: list[dict]) -> str:
     """Home: the projects without a page of their own, as one row each, linked to their card on the Portfolio page."""
     rows = "".join(
         f'<li><span class="row-when">{escape((project_stat(x) or {}).get("number", ""))}</span> '
-        f'<span class="row-what"><a href="{project_href(x, "")}">{escape(x["title"])}</a></span> '
+        f'<span class="row-what"><a href="{project_href(x, "")}" target="_blank" rel="noopener">{escape(x["title"])}</a></span> '
         f'<span class="row-where">{escape(x.get("org", ""))}</span></li>' for x in projects)
     return (f'<h3 class="more-h">More projects</h3><ul class="rows more-work">{rows}</ul>'
-            '<p class="more"><a href="portfolio/">All projects</a></p>') if rows else ""
+            '<p class="more"><a href="portfolio/" target="_blank" rel="noopener">All projects</a></p>') if rows else ""
 
 
 # ------------------------------------------------------------------ project pages
@@ -649,7 +652,7 @@ def prose_html(data: dict, prj: dict, sec: dict, up: str) -> str:
     rel = sec.get("related") or {}
     other = next((x for x in data.get("projects") or [] if x.get("title") == rel.get("project")), None)
     if other:
-        out += f'<p>{escape(rel["text"])} <a href="{project_href(other, up)}">{escape(other["title"])} →</a></p>'
+        out += f'<p>{escape(rel["text"])} <a href="{project_href(other, up)}" target="_blank" rel="noopener">{escape(other["title"])} →</a></p>'
     tags = "".join(f"<li>{escape(t)}</li>" for t in prj.get("tags") or []) if sec.get("tags") else ""
     return f'<div class="prose">{out}</div>' + (f'<ul class="tags">{tags}</ul>' if tags else "")
 
@@ -674,7 +677,7 @@ def project_page_html(data: dict, prj: dict) -> str:
     prjs = data.get("projects") or []
     i = prjs.index(prj)
     around = [(label, prjs[j]) for label, j in (("Previous", i - 1), ("Next", i + 1)) if 0 <= j < len(prjs)]
-    pn = "".join(f'<a href="{project_href(x, up)}"><small>{label}</small>'
+    pn = "".join(f'<a href="{project_href(x, up)}" target="_blank" rel="noopener"><small>{label}</small>'
                  f'<b>{"← " if label == "Previous" else ""}{escape(x["title"])}{" →" if label == "Next" else ""}</b></a>'
                  for label, x in around)
     return (f'<div class="pp">{head}{"".join(bands)}'
@@ -691,13 +694,13 @@ def home_pubs(data: dict) -> str:
         note = my_authorship(p, me)
         venue = f'<b>{escape(p.get("venue", ""))}</b>' + (f', {escape(p["details"])}' if p.get("details") else "")
         rows.append(f'<li class="pub-row"><span class="pub-year">{str(p.get("date") or "")[:4]}</span> '
-                    f'<h3><a href="{href}">{escape(p["title"])}</a></h3>'
+                    f'<h3><a href="{href}" target="_blank" rel="noopener">{escape(p["title"])}</a></h3>'
                     f'<p>{venue}{f" · {note}" if note else ""}</p></li>')
     counts = [(sum(1 for p in data.get("publications") or [] if p.get("kind") == k), label)
               for k, label in (("journal", "journal"), ("conference", "international conference"), ("domestic", "domestic"),
                                ("patent", "patent"))]
     note = ", ".join(f"{n} {label}{'s' if n > 1 and label != 'domestic' else ''}" for n, label in counts if n)
-    more = '<p class="more"><a href="publications/">All publications, with abstracts and figures</a></p>'
+    more = '<p class="more"><a href="publications/" target="_blank" rel="noopener">All publications, with abstracts and figures</a></p>'
     return band("publications", "Publications and patents", f'<ol class="pub-rows">{"".join(rows)}</ol>{more}', note) if rows else ""
 
 
@@ -712,7 +715,7 @@ def home_record(data: dict) -> str:
              if e.get("to") != e.get("from")]
     items = "".join(f'<li><span class="row-when">{escape(a)}</span> <span class="row-what">{escape(b)}</span> '
                     f'<span class="row-where">{escape(c)}</span></li>' for a, b, c in rows)
-    more = '<p class="more"><a href="cv/">Full CV</a></p>'
+    more = '<p class="more"><a href="cv/" target="_blank" rel="noopener">Full CV</a></p>'
     return band("record", "Experience and education", f'<ul class="rows">{items}</ul>{more}') if rows else ""
 
 

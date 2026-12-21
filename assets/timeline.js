@@ -640,7 +640,8 @@ canvas.onpointermove=e=>{
 function endGesture(tap){
  if(!holding)return;
  finishPeek(tap&&!holding.dragging);
- holding=null;releaseCamera();cueCompare()
+ holding=null;releaseCamera();cueCompare();
+ if(!mobile.matches&&between())finishDesktop(650)
 }
 function cancelGesture(){endGesture(false)}
 canvas.onpointerup=e=>{if(holding?.id===e.pointerId)endGesture(true)};
@@ -654,6 +655,7 @@ canvas.onkeydown=e=>{
   startInspection();
   inspection.yaw+=e.key==='ArrowLeft'?-.22:e.key==='ArrowRight'?.22:0;
   inspection.tilt=limit(inspection.tilt+(e.key==='ArrowUp'?-.14:e.key==='ArrowDown'?.14:0),-1.12,1.12);
+  if(!mobile.matches)finishDesktop(650);
   requestPaint();return
  }
  takeCamera();
@@ -1182,9 +1184,9 @@ function trace(y){
 let stops=[],progress=0,segment=0;
 // Let an almost complete model finish after the finger stops. Keep the
 // adjusted edge until the midpoint so resuming a scroll never jumps back.
-const mobileEdge=1/3;
+const mobileEdge=1/3,desktopEdge=.25;
 let restEdge=mobileEdge,restTimer=0,restFrame=0;
-function settle(t,edge=mobile.matches?restEdge:.25){
+function settle(t,edge=mobile.matches?restEdge:desktopEdge){
  if(t<=edge)return 0;
  if(t>=1-edge)return 1;
  return ease((t-edge)/(1-2*edge))
@@ -1192,6 +1194,27 @@ function settle(t,edge=mobile.matches?restEdge:.25){
 function cancelLanding(){
  clearTimeout(restTimer);
  cancelAnimationFrame(restFrame)
+}
+// A wheel detent can end anywhere, including exactly halfway. Finish only
+// the illustration, branch and copy. Never move the page or eat a wheel event.
+function finishDesktop(delay=160){
+ cancelLanding();
+ const j=segment,k=j+1;
+ if(mobile.matches||reduce.matches||!between()||k>=stops.length)return;
+ const span=stops[k]-stops[j],from=shownY,origin=scrollY;
+ const end=progress<.5?0:1;
+ const to=stops[j]+span*(end?1-desktopEdge:desktopEdge);
+ restTimer=setTimeout(()=>{
+  const start=performance.now();
+  function step(now){
+   if(holding||filtering||jumpFrame||glide||scrollFrame||scrollY!==origin)return;
+   const f=limit((now-start)/190);
+   shownY=from+(to-from)*ease(f);
+   paintBlend(j,k,f===1?end:settle((shownY-stops[j])/span));
+   if(f<1)restFrame=requestAnimationFrame(step)
+  }
+  restFrame=requestAnimationFrame(step)
+ },delay)
 }
 function finishNearModel(j,k,t){
  const target=min(t,1-t);
@@ -1256,7 +1279,8 @@ function paintPosition(y){
  const shown=reduce.matches?Number(nearest===k):settle(t);
  showTitle(visible[nearest]);
  paintBlend(j,k,shown);
- if(mobile.matches&&between()&&settle(min(t,1-t),mobileEdge)<=.25)finishNearModel(j,k,t)
+ if(!mobile.matches&&between()&&!glide&&!jumpFrame)finishDesktop();
+ else if(mobile.matches&&between()&&settle(min(t,1-t),mobileEdge)<=.25)finishNearModel(j,k,t)
 }
 function paintBlend(j,k,shown){
  at=centers[j]+(centers[k]-centers[j])*shown;
@@ -1360,9 +1384,11 @@ function stepScroll(now){
  if(jumpFrame)return;
  const target=scrollY,delta=abs(target-lastY);
  if(reduce.matches||filtering||delta>360){syncScroll();return}
- if(delta>38){
-  glide={from:shownY,start:now-9,duration:min(225,128+delta*.44)}
- }else if(delta>0&&glide&&delta<22){
+ // Resume from the visible position after settling, even on a fine trackpad.
+ const resuming=!mobile.matches&&!glide&&abs(shownY-lastY)>1;
+ if(delta>38||resuming){
+  glide={from:shownY,start:now-9,duration:min(225,128+delta*.44),resuming}
+ }else if(delta>0&&glide&&!glide.resuming&&delta<22){
   glide=null
  }
  lastY=target;
