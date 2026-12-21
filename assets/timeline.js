@@ -226,7 +226,6 @@ function metrics(){
  canvas.width=raster.width=Math.round(W*D);canvas.height=raster.height=Math.round(H*D);
  cols=Math.ceil(W/2);depthRows=Math.ceil(H/2);depth=new Float32Array(cols*depthRows);
  pixels=buf.createImageData(raster.width,raster.height);bits=new Uint32Array(pixels.data.buffer);
- ctx.setTransform(D,0,0,D,0,0)
 }
 const comparison=id=>!!Studio&&(id==='robot'||!!ProjectScenes.labels[id]);
 function status(){modelUI(shownId||work[active].id)}
@@ -328,8 +327,12 @@ new IntersectionObserver(([entry])=>{
 }).observe(canvas);
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden)cancelGesture();
+ else requestPaint();
  scheduleOrbit();cueCompare()
 });
+window.addEventListener('pageshow',requestPaint);
+canvas.addEventListener('contextrestored',requestPaint);
+raster.addEventListener('contextrestored',requestPaint);
 // An intermediate cloud has its own drag pose, independent of both endpoint cameras.
 let inspection=null;
 const between=()=>amount>0&&amount<1;
@@ -400,6 +403,8 @@ const translateScene=t;
 function paint(){
  if(drawPending)cancelAnimationFrame(drawPending);
  drawPending=0;metrics();if(!W||!H||!shape)return;
+ // Restoring a 2D context resets its transform even when the size is unchanged.
+ ctx.setTransform(D,0,0,D,0,0);
  const t=amount,u=1-t,blend=4*t*u,values=Studio?.values||{};
  const weight=id=>(aShape.id===id?u:0)+(bShape.id===id?t:0);
  const tv=weight('display'),hand=weight('robot');
