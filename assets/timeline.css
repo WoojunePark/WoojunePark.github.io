@@ -555,13 +555,16 @@ footer .top{white-space:nowrap}
 }
 header{padding-bottom:13px;border:0}
 .highlights{padding:0 0 20px;border-bottom:1px solid var(--line)}
-.highlights p{font-size:clamp(17px,1.48vw,22px);font-weight:580;letter-spacing:-.028em;line-height:1.4;word-break:keep-all;color:#232833;margin:5px 0 17px}
+.highlights p{font-size:clamp(21px,1.85vw,26px);line-height:1.36;font-weight:630;margin:13px 0 24px;letter-spacing:-.033em;color:#232833;text-wrap:balance}
 .highlights>div{display:grid;grid-template-columns:repeat(3,1fr)}
-.highlights button{position:relative;display:flex;align-items:start;flex-direction:column;gap:4px;padding:1px 28px;min-width:0;border-left:1px solid var(--line);text-align:left;word-break:keep-all}
+.highlights button{position:relative;display:flex;align-items:start;flex-direction:column;gap:6px;padding:0 24px;min-width:0;border-left:1px solid var(--line);text-align:left;word-break:keep-all}
 .highlights button:first-child{padding-left:0;border:none}
-.highlights b{font-size:15px;font-weight:var(--project-title-weight);line-height:1.32}
-.highlights span{font-size:14px;color:var(--sub);line-height:1.35}
-.highlights i{position:absolute;top:0;right:22px;color:#526881;font-style:normal}
+.highlights button:last-child{padding-right:0}
+.highlights b{font-size:16px;font-weight:var(--project-title-weight);line-height:1.32;letter-spacing:-.018em;padding-right:18px;text-wrap:pretty}
+.highlights span{font-size:14.5px;line-height:1.48;color:#505866;text-wrap:pretty}
+.highlights i{position:absolute;top:0;right:18px;color:#526881;font-style:normal}
+.highlights button:last-child i{right:0}
+.highlights.four>div{grid-template-columns:repeat(4,minmax(0,1fr))}
 .highlights button:hover b,.highlights button:hover i{color:#1266dc}
 .model-tools,.model-toggle{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .model-tools{position:absolute;top:15px;left:19px;right:16px;pointer-events:none;font-size:13px;color:#465871;font-weight:610;letter-spacing:-.01em}
@@ -572,6 +575,31 @@ header{padding-bottom:13px;border:0}
 
 .study{margin:19px 0 17px;border-top:1px solid var(--line);padding-top:12px}
 .store-collection{container-type:inline-size;margin:16px 0 18px;border-top:1px solid var(--line);padding-top:8px}
+.tv-example{container-type:inline-size;margin:16px 0;border-block:1px solid var(--line);padding:14px 0 3px}
+.tv-demo{display:flex;align-items:center;gap:clamp(14px,5cqi,28px)}
+.tv-preview{
+ flex:0 0 36%;max-width:165px;aspect-ratio:1.38;
+ background:url(lg-oled65g6wua-viewer.jpg) 44.5% 50% / 178% auto no-repeat
+}
+.tv-label{display:grid;justify-items:start;line-height:1.32}
+.tv-label small{font-size:13px;font-weight:510;color:var(--sub)}
+.tv-label strong{font-size:clamp(16px,5cqi,19px);font-weight:665;letter-spacing:-.025em;margin:3px 0 9px}
+.tv-open,.tv-info a{display:inline-flex;align-items:center;gap:6px;font-weight:590}
+.tv-open{font-size:14px;border-radius:24px;background:var(--ink);color:white;padding:9px 15px}
+.tv-demo:is(:hover,:focus-visible) .tv-open{background:var(--blue)}
+.tv-info{font-size:13.5px;line-height:1.55;color:var(--sub);margin-top:11px}
+.tv-info dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0}
+.tv-info dt{font-weight:600;color:#464d59}
+.tv-info dd{margin:0}
+.tv-info dd span{display:inline-block}
+.tv-info a{color:var(--blue);min-height:40px;width:fit-content;display:flex}
+.tv-info a:hover{text-decoration:underline}
+@container(max-width:300px){
+ .tv-preview{flex-basis:32%}
+ .tv-label small{font-size:12px}
+ .tv-label strong{font-size:15px}
+ .tv-open{padding:8px 11px;font-size:13px}
+}
 .store-collection ul{
  --cols:4;--space:8px;
  display:grid;grid-auto-flow:column;gap:var(--space);
@@ -617,21 +645,46 @@ header{padding-bottom:13px;border:0}
 @media(max-width:360px){
  .study-steps button{font-size:12px}
 }
-@media(max-height:850px) and (min-width:901px){.highlights{padding-bottom:12px}.highlights p{margin:0 0 10px}.identity img{width:57px}header{padding-top:17px;padding-bottom:10px}}
+@media(max-height:850px) and (min-width:901px){.identity img{width:57px}header{padding-top:17px;padding-bottom:10px}}
 @media(max-width:900px){
- .highlights p{font-size:16px;line-height:1.36;margin:1px 0 12px}
- .highlights{padding-bottom:11px}
- .highlights button{padding:0 10px}.highlights b{font-size:13px}.highlights span{font-size:12px}.highlights i{display:none}
  .model-tools{top:8px;left:12px;right:9px;font-size:11.5px}
  .model-toggle button{font-size:11px;min-width:37px;padding:5px 8px}
  .stage .actions{bottom:5px;left:7px;right:7px}
 }
-@media(max-width:590px){
- .highlights p{font-size:15px}.highlights button{padding:0 6px}
- .highlights b{font-size:12px;color:#18559c}.highlights span{font-size:11px;line-height:1.31}
- .highlights button:last-child{padding-right:0}
+@media(min-width:901px) and (max-height:850px){
+ .highlights p{margin:9px 0 18px}
+ .highlights{padding-bottom:16px}
 }
-
+@media(max-width:1120px){
+ .highlights button{padding-inline:16px}
+ .highlights b{font-size:15px}
+ .highlights span{font-size:14px}
+ .highlights i{right:10px}
+}
+@media(max-width:900px){
+ .highlights p{font-size:20px;margin:12px 0 18px}
+ .highlights{padding-bottom:16px}
+ .highlights b{padding-right:0}
+ .highlights i{display:none}
+ .highlights.four>div{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:18px}
+ .highlights.four button:nth-child(odd){padding-left:0;border:0}
+ .highlights.four button:nth-child(even){padding-right:0}
+}
+@media(max-width:590px){
+ .highlights p{font-size:clamp(17px,4.6vw,20px);line-height:1.4}
+ .highlights button{padding:0 9px;gap:4px}
+ .highlights b{font-size:13px;color:#18559c}
+ .highlights span{font-size:12px;line-height:1.4}
+ .highlights.four b{font-size:14px}
+ .highlights.four span{font-size:13px}
+ .highlights.four>div{row-gap:15px}
+ .highlights:not(.four)>div{grid-template-columns:1fr;row-gap:6px}
+ .highlights:not(.four) button{
+  display:grid;grid-template-columns:35% 1fr;gap:10px;align-items:center;
+  padding:5px 0;min-height:40px;border-left:none
+ }
+ .highlights:not(.four) span{font-size:13px}
+}
 /* Let the white of the page come through the cloud. Keep controls on one baseline. */
 .stage{background:#fff;border-radius:0}
 .stage .model-tools{top:auto;bottom:1px;left:0;right:auto;z-index:2}

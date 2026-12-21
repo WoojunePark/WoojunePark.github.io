@@ -28,7 +28,7 @@ if(home.ipiuHistory)indicators.sisr={
  short:'국내 대표 비전 학술행사|Korean vision workshop',
  source:'https://oia.ajou.ac.kr/kr/ajou/studentNews.do?article.offset=60&articleLimit=12&articleNo=339730&mode=view'
 };
-const roles=home.roles||{'applied-ai':['agent','ar','nexa'],'3d-vision':['robot','nexa','mosaic'],graphics:['display','mesh','cloth']};
+const roles=home.roles||{'applied-ai':['nexa','views','scene','mosaic'],'3d-vision':['robot','nexa','mosaic'],graphics:['display','mesh','cloth']};
 let en=query.has('lang')?query.get('lang')==='en':!!roles[focusKey]||!navigator.language.startsWith('ko'),active=-1,field=-1;
 const mobile=matchMedia('(max-width:900px)');
 const systemMotion=matchMedia('(prefers-reduced-motion:reduce)');
@@ -994,6 +994,7 @@ function storyFor(i){
  find('h3').textContent=t(w.title);find('.words').innerHTML=t(w.detail).split('\n').map(p=>'<p>'+esc(p)+'</p>').join('');
  if(studies[w.id]?.length>1)find('.words').after(buildStudy(w.id));
  if(w.id==='shirt')find('.words p').after(storeCollection());
+ if(w.id==='ar')find('.words p').after(tvExample());
  find('.tools').innerHTML=(w.paper?'<p><strong>'+esc(w.tech)+'</strong>'+(w.note?' · '+t(w.note):'')+'</p>':'')+chips(w);
  const metric=indicators[w.id];
  if(metric){
@@ -1493,6 +1494,29 @@ function panelArrow(head,delta,name,move){
  head.append(button);
  return button
 }
+function tvExample(){
+ // Link to LG's viewer so the model, QR code and device handoff stay on LG.com.
+ const block=document.createElement('aside');
+ block.className='tv-example';
+ const external='<svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 13 3M4 3h9v9"/></svg>';
+ block.innerHTML=`
+  <a class="tv-demo" href="https://www.lg.com/us/3d/TV_OLED65G6WUA_360.html" target="_blank" rel="noopener noreferrer">
+   <span class="tv-preview" aria-hidden="true"></span>
+   <span class="tv-label">
+    <small>${t('미국 LG.com 서비스 예시|Live example on LG.com US')}</small>
+    <strong>LG OLED evo G6 65″</strong>
+    <span class="tv-open">${t('3D · AR로 보기|View in 3D & AR')} ${external}</span>
+   </span>
+  </a>
+  <div class="tv-info">
+   <dl>
+    <dt>${t('PC|Desktop')}</dt><dd><span>View In Real Life</span> <span>→ ${t('QR 코드 스캔|Scan QR code')}</span></dd>
+    <dt>${t('모바일|Mobile')}</dt><dd><span>Press To Activate AR</span></dd>
+   </dl>
+   <a href="https://www.lg.com/us/tvs/lg-oled65g6wua-oled-4k-tv" target="_blank" rel="noopener noreferrer">${t('LG 미국 제품 페이지|LG US product page')} ${external}</a>
+  </div>`;
+ return block
+}
 function storeCollection(){
  // Sprite row numbers follow the original listing. The gallery has its own display order.
  const pieces=[
@@ -1599,19 +1623,18 @@ function buildStudy(id){
  return section
 }
 const jump=document.createElement('section');
-jump.className='highlights';
-jump.innerHTML='<p data-i="3D 비전과 AI로 제품 제작과 검증에 쓰이는 도구를 만듭니다.|I build AI agents and 3D vision tools for product teams."></p><div></div>';
+const featuredIds=roles[Object.hasOwn(roles,focusKey)?focusKey:'applied-ai'];
+jump.className='highlights'+(featuredIds.length===4?' four':'');
+jump.innerHTML='<p data-i="3D 비전과 AI로 로봇 학습 환경을 만듭니다.|I build robot learning environments with 3D vision and AI."></p><div></div>';
 const goTo=id=>{const i=byId(id);if(i>=0)choose(i,false,true)};
 function setLink(id){
  const u=new URL(location.href);u.searchParams.set('lang',en?'en':'ko');u.hash=id||'';history.replaceState(null,'',u)
 }
 if(home.lead)jump.firstChild.dataset.i=home.lead;
-for(const id of roles[Object.hasOwn(roles,focusKey)?focusKey:'applied-ai']){
+for(const id of featuredIds){
  const b=document.createElement('button'),item=work[byId(id)];
- const h={agent:'경량화 에이전트|Optimization agent',ar:'LG.com 모바일 AR|LG.com mobile AR',nexa:'NEXA ONE',robot:'로봇 카메라|Robot camera',mosaic:'MosaicMVS',display:'실시간 시차|Head tracking',mesh:'메시 경량화|Mesh optimization',cloth:'의상 시뮬레이션|Cloth simulation'};
- const v={agent:'207.54 → 4.80 MB · 테스트 1건|207.54 → 4.80 MB · one test',ar:'200여 개 모델|200+ models',nexa:'LG 가전 데이터셋 · PSNR +1.53 dB|LG appliance datasets · PSNR +1.53 dB',robot:'20px 초과 → 5px 미만|>20 px → <5 px',mosaic:'IEEE TMM',display:'4K 실시간 시연 · 임원 대상|Live 4K demo for executives'};
- const [title,caption]=home.cards?.[id]||[h[id],v[id]];
- b.innerHTML='<b data-i="'+esc(!title||title==='|'?item.heading:title)+'"></b><span data-i="'+esc(!caption||caption==='|'?item.intro:caption)+'"></span><i>↘</i>';
+ const [title,caption]=home.cards?.[id]||[];
+ b.innerHTML='<b data-i="'+esc(!title||title==='|'?item.heading:title)+'"></b><span data-i="'+esc(!caption||caption==='|'?item.intro:caption)+'"></span><i aria-hidden="true">↘</i>';
  b.onclick=()=>{choose(byId(id),false);setLink(id)};jump.lastChild.append(b)
 }
 document.querySelector('header').after(jump);

@@ -1,7 +1,7 @@
 {
   "schema_version": "final-offer.site-public/v1",
   "updated": "2026-12-21",
-  "content_hash": "sha256:9c0fa40bcf986ddab65b076f2183e044c0383c53996b40ea81a16ec1878a4ba0",
+  "content_hash": "sha256:43b9389e2e2fc3ef37bd7cf3d5cbaf81cecbedde8586d79d234f8488ef259ad3",
   "site": {
     "url": "https://woojunepark.github.io",
     "cv_file_prefix": "CV_Woojune_Park",
@@ -1826,12 +1826,13 @@
     }
   ],
   "homepage": {
-    "lead": "카메라를 보정하고 가전을 3D로 복원해 로봇이 집안일을 배울 가상 환경을 만듭니다.|I calibrate cameras and reconstruct appliances in 3D to build simulated homes for robot learning.",
+    "lead": "3D 비전으로 가전과 공간을 복원하고, AI로 로봇 학습 환경을 만듭니다.|I use 3D vision to reconstruct appliances and rooms, and AI to build training environments for robots.",
     "roles": {
       "applied-ai": [
-        "scene",
         "nexa",
-        "ar"
+        "views",
+        "scene",
+        "mosaic"
       ],
       "3d-vision": [
         "robot",
@@ -1854,16 +1855,16 @@
         "모델 200여 개 경량화|200+ models optimized"
       ],
       "nexa": [
-        "가전 3DGS 복원|3D appliances",
-        "PSNR +1.53 dB|PSNR +1.53 dB"
+        "특징점이 적은 가전 표면|Low-texture surfaces",
+        "CAD 기반 Gaussian Splatting 초기화로 평균 PSNR +1.53 dB|I seeded Gaussian Splatting from CAD, raising mean PSNR by 1.53 dB."
       ],
       "robot": [
         "로봇 카메라 보정|Robot calibration",
         "투영 오차 20 px 초과 → 5 px 미만|Error >20 px → <5 px"
       ],
       "mosaic": [
-        "전방위 깊이 추정|Panoramic depth",
-        "MosaicMVS · IEEE TMM|MosaicMVS · IEEE TMM"
+        "시야가 덜 겹치는 카메라|Limited view overlap",
+        "전방위 영상에서 실내 깊이를 추정하는 모델 개발 · IEEE TMM 공동 주저자|I co-developed MosaicMVS for indoor depth estimation. Co-first author, IEEE TMM."
       ],
       "display": [
         "실시간 시차|Head tracking",
@@ -1878,8 +1879,12 @@
         "|"
       ],
       "scene": [
-        "로봇 학습 환경|Robot training",
-        "집 안 배치와 작업 지시|Homes and tasks"
+        "집마다 다른 가전과 일상|Different households",
+        "가상 구매 내역과 페르소나로 집과 로봇 작업을 함께 생성하는 AI 에이전트 개발|I built an agent that turns sample purchases and personas into rooms and robot tasks."
+      ],
+      "views": [
+        "흐릿한 글자와 모서리|Blurry labels and edges",
+        "OCR과 깊이 경계로 조작부를 찾아 촬영 시점 재배치|I used OCR and depth edges to aim cameras at control panels."
       ]
     },
     "tags": {
