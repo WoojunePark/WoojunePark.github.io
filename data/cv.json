@@ -1,7 +1,7 @@
 {
   "schema_version": "final-offer.site-public/v1",
   "updated": "2026-12-21",
-  "content_hash": "sha256:6a40d85d69a854191b66392ff63ed3d6ab5b74f44b6c3f59820b0a49a2bdd76e",
+  "content_hash": "sha256:9c0fa40bcf986ddab65b076f2183e044c0383c53996b40ea81a16ec1878a4ba0",
   "site": {
     "url": "https://woojunepark.github.io",
     "cv_file_prefix": "CV_Woojune_Park",
@@ -1547,29 +1547,32 @@
         "시뮬레이션"
       ],
       "tags": [
+        "VStitcher",
+        "ELoom3D",
         "Blender",
-        "Unity",
-        "ELoom3D"
+        "Unity"
       ],
       "ko": {
-        "heading": "아바타 의상 제작",
-        "summary": "시뮬레이션한 옷을 아바타의 움직임에 맞게 다듬었습니다",
-        "title": "아바타의 움직임에 맞춰 의상을 다듬었습니다",
+        "heading": "ZEPETO 아바타 의상 제작 자동화",
+        "summary": "옷본의 텍스처를 합치고 메시 오류를 자동으로 보정했습니다",
+        "title": "텍스처 베이킹과 메시 보정을 자동화했습니다",
         "paragraphs": [
-          "ELoom3D에서 원단을 시뮬레이션한 뒤 Blender와 Unity를 거쳐 아바타 의상 두 벌을 출시했습니다. 한 벌은 두 차례 반려된 뒤 수정해 심사를 통과했습니다.",
-          "후속 데모에서는 관절이 움직일 때 옷이 자연스럽게 따라가도록 스키닝 가중치를 직접 조정했습니다. 텍스처와 폴리곤 수를 손보며 반복해서 수정해야 하는 항목을 정리해 일괄 처리 도구의 요구사항으로 만들었습니다."
+          "시뮬레이션한 옷을 ZEPETO 아바타에 입히기 위해 VStitcher용 Python 플러그인을 개발하고 의상 메시를 자동으로 보정하는 알고리즘을 개선했습니다.",
+          "플러그인은 원단의 결 방향을 고려해 옷본 조각을 배치하고, ELoom3D에서 쓸 텍스처를 하나의 UV 아틀라스로 굽습니다. Instant Meshes로 변환한 메시에서는 뒤집힌 면과 겹친 면을 제거하고, 구멍이 생기지 않도록 가까운 정점을 병합했습니다.",
+          "Blender와 Unity에서 아바타의 관절을 따라 옷이 움직이도록 스키닝 가중치를 직접 조정하고, 스토어 심사를 거쳐 의상을 출시했습니다."
         ],
-        "result": "의상 두 벌 제페토 스토어 출시"
+        "result": "ZEPETO 스토어 출시"
       },
       "en": {
-        "heading": "Avatar clothing",
-        "summary": "I adapted simulated garments for avatar motion.",
-        "title": "Fitting simulated garments to a moving avatar",
+        "heading": "Automating avatar clothing for ZEPETO",
+        "summary": "I automated texture baking and mesh cleanup for avatar clothing.",
+        "title": "Automating texture baking and mesh cleanup",
         "paragraphs": [
-          "I simulated fabric in ELoom3D and took two garments through Blender and Unity to the Zepeto store. I revised one of them through two rejections before it passed review.",
-          "For a later demo, I adjusted skin weights so the garments would follow the avatar’s joints. I also edited textures and polygon counts by hand and used those recurring fixes to define requirements for a batch tool."
+          "I built a Python plugin for VStitcher and improved automatic mesh cleanup to turn simulated garments into wearable items for ZEPETO avatars.",
+          "The plugin packs pattern pieces according to the fabric grain and bakes their textures into a single UV atlas for ELoom3D. After retopology in Instant Meshes, my code removes flipped and overlapping faces and merges nearby vertices without leaving holes.",
+          "I took the garments through Blender and Unity, adjusted skin weights by hand so the fabric would follow the avatar’s joints, and released the outfits on the ZEPETO store."
         ],
-        "result": "Two garments shipped on Zepeto"
+        "result": "Released on the ZEPETO store"
       },
       "link": "",
       "mesh": true

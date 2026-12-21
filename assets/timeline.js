@@ -993,6 +993,7 @@ function storyFor(i){
  find('.topics').innerHTML=w.fields.map(k=>'<span>'+dot(k)+t(labels[k])+'</span>').join('')+(w.paper?'<span>'+penIcon+t(w.rank)+'</span>':'');
  find('h3').textContent=t(w.title);find('.words').innerHTML=t(w.detail).split('\n').map(p=>'<p>'+esc(p)+'</p>').join('');
  if(studies[w.id]?.length>1)find('.words').after(buildStudy(w.id));
+ if(w.id==='shirt')find('.words p').after(storeCollection());
  find('.tools').innerHTML=(w.paper?'<p><strong>'+esc(w.tech)+'</strong>'+(w.note?' · '+t(w.note):'')+'</p>':'')+chips(w);
  const metric=indicators[w.id];
  if(metric){
@@ -1484,6 +1485,59 @@ function showStudyPose(id,i,count){
  changeView(Number(after),reduce.matches?0:420);
  requestPaint();cueCompare(readingTime)
 }
+function panelArrow(head,delta,name,move){
+ const button=document.createElement('button');
+ button.type='button';button.setAttribute('aria-label',t(name));
+ button.innerHTML='<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+(delta<0?'M10 3 5 8l5 5':'M6 3l5 5-5 5')+'"/></svg>';
+ button.onclick=()=>move(delta);
+ head.append(button);
+ return button
+}
+function storeCollection(){
+ // Sprite row numbers follow the original listing. The gallery has its own display order.
+ const pieces=[
+  [5,'시스루 뉴트로 플레어 한복 드레스|Sheer flared hanbok dress'],
+  [6,'세일러 칼라 트위드 자켓|Sailor collar tweed jacket'],
+  [2,'뉴트로 니트 셋업|Newtro knit set'],
+  [0,'Black chain skirt'],
+  [4,'뉴트로 라이트진|Newtro light jeans'],
+  [1,'Black top pink leopard'],
+  [3,'뉴트로 플라워 패턴|Newtro floral print'],
+  [7,'RYSM Jewelry Top']
+ ];
+ const section=document.createElement('section');
+ section.className='store-collection';
+ section.innerHTML='<div class="study-head"><h4></h4></div><ul tabindex="0"></ul>';
+ const [head,rail]=section.children;
+ const title=t('ZEPETO 스토어 출시 의상 일부|Selected ZEPETO store releases');
+ head.firstChild.textContent=title;
+ rail.setAttribute('aria-label',title);
+ for(const [row,name] of pieces){
+  const item=document.createElement('li');
+  item.style.setProperty('--row',row);
+  item.textContent=t(name);
+  rail.append(item)
+ }
+ function move(direction){
+  const gap=parseFloat(getComputedStyle(rail).columnGap);
+  rail.scrollBy({left:direction*(rail.clientWidth+gap),behavior:reduce.matches?'instant':'smooth'})
+ }
+ const prev=panelArrow(head,-1,'이전 의상|Previous outfits',move);
+ const next=panelArrow(head,1,'다음 의상|Next outfits',move);
+ function sync(){
+  prev.setAttribute('aria-disabled',rail.scrollLeft<=1);
+  next.setAttribute('aria-disabled',rail.scrollLeft+rail.clientWidth>=rail.scrollWidth-1)
+ }
+ rail.addEventListener('scroll',sync,{passive:true});
+ new ResizeObserver(sync).observe(rail);
+ rail.addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey)return;
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+   e.preventDefault();move(e.key==='ArrowLeft'?-1:1)
+  }
+ });
+ return section
+}
 function buildStudy(id){
  const [title,...steps]=studies[id];
  const label=t(id==='display'?'작동 원리|How it works':id==='agent'?'실행 과정|Walkthrough':'판단 과정|Decisions');
@@ -1494,15 +1548,8 @@ function buildStudy(id){
  const [head,bar,pages]=section.children;
  const last=steps.length-1;
  let selected=0;
- function arrow(delta,name){
-  const button=document.createElement('button');
-  button.type='button';button.setAttribute('aria-label',t(name));
-  button.innerHTML='<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+(delta<0?'M10 3 5 8l5 5':'M6 3l5 5-5 5')+'"/></svg>';
-  button.onclick=()=>go(selected+delta);
-  head.append(button);
-  return button
- }
- const prev=arrow(-1,'이전 단계|Previous step'),next=arrow(1,'다음 단계|Next step');
+ const move=delta=>go(selected+delta);
+ const prev=panelArrow(head,-1,'이전 단계|Previous step',move),next=panelArrow(head,1,'다음 단계|Next step',move);
  steps.forEach(([name,description],i)=>{
   const button=document.createElement('button'),page=document.createElement('p');
   button.type='button';button.textContent=t(name);
