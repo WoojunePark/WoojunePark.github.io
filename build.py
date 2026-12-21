@@ -4,7 +4,7 @@ Python standard library only. The data file is exported from the private career 
 `final-offer site export`; edit content there, not here. This repository owns layout and style.
 
     python build.py            # HTML only
-    python build.py --pdf      # HTML + files/CV_<name>_<Mon><YYYY>.pdf via headless Chrome
+    python build.py --pdf      # HTML + named English and Korean CVs, plus legacy download paths
 """
 
 from __future__ import annotations
@@ -22,6 +22,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "_site"
+CV_EN = "Woojune_Park_CV.pdf"
+CV_KO = "박우준_이력서.pdf"
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 PUB_GROUPS = [("journal", "Journal Articles"), ("conference", "International Conferences"),
               ("domestic", "Domestic Conferences and Workshops"), ("patent", "Patents")]
@@ -408,7 +410,7 @@ FONT = "assets/fonts/archivo-latin-wght-normal.woff2"
 def links_html(data: dict, up: str, cls: str = "links") -> str:
     items = [f'<li><a href="{escape(l["url"])}" rel="me">{escape(l["label"])}</a></li>'
              for l in data["profile"].get("links") or []]
-    items.append(f'<li><a href="{up}files/cv.pdf">CV (PDF)</a></li>')
+    items.append(f'<li><a href="{up}files/{CV_EN}" download="{CV_EN}">CV (PDF)</a></li>')
     return f'<ul class="{cls}">{"".join(items)}</ul>'
 
 
@@ -430,6 +432,7 @@ def timeline_html(data: dict) -> str:
     profile = data["profile"]
     fragment = (ROOT / "timeline.html").read_text(encoding="utf-8")
     fragment = fragment.replace("@NAME@", escape(profile["name"])).replace("@PHOTO@", escape(profile["photo"]))
+    fragment = fragment.replace("@CV_EN@", CV_EN).replace("@CV_KO@", CV_KO)
     for link in profile["links"]:
         fragment = fragment.replace(f'@{link["label"]}@', escape(link["url"]))
     rows = data["timeline"]
@@ -469,8 +472,8 @@ def page(data: dict, title: str, active: str, body: str, depth: int, description
 <meta name="author" content="{escape(p["name"])}">
 <link rel="canonical" href="{base}/{path}">
 <link rel="alternate" type="text/markdown" href="{base}/cv.md" title="CV as plain text">
-<link rel="alternate" type="application/pdf" href="{base}/files/cv.pdf" hreflang="en" title="CV as PDF">
-<link rel="alternate" type="application/pdf" href="{base}/files/cv-ko.pdf" hreflang="ko" title="한글 이력서 PDF">
+<link rel="alternate" type="application/pdf" href="{base}/files/{CV_EN}" hreflang="en" title="CV as PDF">
+<link rel="alternate" type="application/pdf" href="{base}/files/{CV_KO}" hreflang="ko" title="한글 이력서 PDF">
 <meta property="og:type" content="profile"><meta property="og:url" content="{base}/{path}">
 <meta property="og:title" content="{escape(title)}"><meta property="og:description" content="{desc}">{image}
 <meta name="twitter:card" content="summary">
@@ -484,12 +487,12 @@ def page(data: dict, title: str, active: str, body: str, depth: int, description
         fallback = ('<noscript><style>body>header,body>main,.bar,body>footer{display:none}</style>'
                     '<h1>' + escape(p["name"]) + '</h1><p><a href="cv/">CV</a> · '
                     '<a href="portfolio/">Portfolio</a> · <a href="publications/">Publications</a> · '
-                    '<a href="files/cv.pdf">PDF</a></p></noscript>')
+                    f'<a href="files/{CV_EN}" download="{CV_EN}">PDF</a></p></noscript>')
         return head + fallback + timeline_html(data) + "</body></html>\n"
     return head + f"""<a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap"><a class="brand" href="{up or "./"}">{escape(p["name"])}</a>
 <nav aria-label="Pages"><ul>{nav_html}</ul></nav>
-<a class="pdf" href="{up}files/cv.pdf">CV (PDF)</a></div></header>
+<a class="pdf" href="{up}files/{CV_EN}" download="{CV_EN}">CV (PDF)</a></div></header>
 <main id="main" class="wrap">{body}</main>
 <footer class="foot"><div class="wrap"><p class="foot-name">{escape(p["name"])}</p>{links_html(data, up, "foot-links")}
 <p class="foot-note">Last updated {long_date(data["updated"])}. Generated from a sourced career record.
@@ -754,7 +757,7 @@ def cv_markdown(data: dict) -> str:
     native = f' ({p["name_native"]})' if p.get("name_native") else ""
     out = [f'# {p["name"]}{native}', "", f'{p.get("headline", "")} · {p.get("location", "")}', ""]
     out += [f'- {l["label"]}: {l["url"].removeprefix("mailto:")}' for l in p.get("links") or []]
-    out += [f"- Website: {base}/", f"- CV (PDF): {base}/files/cv.pdf", "", "## About", ""]
+    out += [f"- Website: {base}/", f"- CV (PDF): {base}/files/{CV_EN}", "", "## About", ""]
     out += [a["text"] + "\n" for a in data.get("about") or []]
     out += ["## Experience", ""]
     for e in data.get("experience") or []:
@@ -811,7 +814,7 @@ def llms_txt(data: dict) -> str:
     p, base = data["profile"], (data.get("site", {}).get("url") or "").rstrip("/")
     native = f' ({p["name_native"]})' if p.get("name_native") else ""
     pages = [f"- [CV as Markdown]({base}/cv.md): the complete CV in plain text",
-             f"- [CV as PDF]({base}/files/cv.pdf)", f"- [CV]({base}/cv/): experience, education, publications",
+             f"- [CV as PDF]({base}/files/{CV_EN})", f"- [CV]({base}/cv/): experience, education, publications",
              f"- [Publications]({base}/publications/): summaries, keywords, abstracts and figures, with schema.org JSON-LD"]
     if data.get("projects"):
         pages.append(f"- [Portfolio]({base}/portfolio/): projects")
@@ -825,9 +828,9 @@ def llms_txt(data: dict) -> str:
 
 def build(data: dict) -> list[tuple[str, str]]:
     p, base = data["profile"], (data.get("site", {}).get("url") or "").rstrip("/")
-    name, pdf = p["name"], cv_filename(data)
+    name, pdf = p["name"], CV_EN
     who = f'{name}, {p.get("headline", "")}'
-    cv = (page_head(data, "CV", f'<p class="download"><a class="button" href="../files/{pdf}">Download PDF</a>'
+    cv = (page_head(data, "CV", f'<p class="download"><a class="button" href="../files/{pdf}" download="{pdf}">Download PDF</a>'
                                 f'<span class="muted">{pdf}, updated {long_date(data["updated"])}</span></p>')
           + cv_body(data))
     pubs = page_head(data, "Publications") + publications_html(data, "h2", rich=True, up="../")
@@ -904,7 +907,7 @@ def main() -> None:
     shutil.copytree(ROOT / "assets", OUT / "assets")
     (OUT / ".nojekyll").write_text("", encoding="utf-8")
     if args.pdf:
-        pdf = OUT / "files" / cv_filename(data)
+        pdf = OUT / "files" / CV_EN
         given = ROOT / "data" / "cv.pdf"
         if given.is_file():
             # Printed by final-offer with its application CV renderer (publish-cv-site.yml); used as it is.
@@ -912,9 +915,12 @@ def main() -> None:
             shutil.copy(given, pdf)
         else:
             render_pdf(OUT / "cv" / "print.html", pdf)
-        shutil.copy(pdf, OUT / "files" / "cv.pdf")
-        shutil.copyfile(ROOT / "data" / "cv-ko.pdf", OUT / "files" / "cv-ko.pdf")
-    print(f"built {OUT} (updated {data['updated']}{', ' + cv_filename(data) if args.pdf else ''})")
+        # Keep previously shared URLs working, including the dated English path.
+        shutil.copyfile(pdf, OUT / "files" / "cv.pdf")
+        shutil.copyfile(pdf, OUT / "files" / cv_filename(data))
+        for name in (CV_KO, "cv-ko.pdf"):
+            shutil.copyfile(ROOT / "data" / "cv-ko.pdf", OUT / "files" / name)
+    print(f"built {OUT} (updated {data['updated']}{', ' + CV_EN + ', ' + CV_KO if args.pdf else ''})")
 
 
 if __name__ == "__main__":

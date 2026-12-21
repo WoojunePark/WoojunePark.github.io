@@ -1406,7 +1406,11 @@ function language(){
  const i=segment,p=progress,inIntro=!stops.length||scrollY<stops[0];
  document.documentElement.lang=en?'en':'ko';
  const cvLink = $('a[data-cv]');
- if (cvLink) cvLink.href = new URL(en ? 'cv.pdf' : 'cv-ko.pdf', cvLink.href).href;
+ if (cvLink) {
+  const file = en ? cvLink.dataset.en : cvLink.dataset.ko;
+  cvLink.href = new URL(file, cvLink.href).href;
+  cvLink.download = file;
+ }
  all('[data-i]').forEach(el=>el.textContent=t(el.dataset.i));
  scope.setAttribute('aria-label',t('목록 필터|Timeline filters'));
  $('.filters').setAttribute('aria-label',t('분야별 모아 보기|Filter by field'));

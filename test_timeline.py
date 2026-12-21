@@ -36,3 +36,14 @@ class TimelineTests(unittest.TestCase):
         for invalid in [[row, row], [dict(row, fields=[])]]:
             with self.assertRaises(ValueError):
                 timeline_html(dict(self.data, timeline=invalid))
+
+    def test_named_downloads(self):
+        self.data["timeline"] = [{"id": "example", "fields": ["AI"]}]
+        pages = dict(build(self.data))
+        home = pages["index.html"]
+        self.assertIn('data-en="Woojune_Park_CV.pdf" data-ko="박우준_이력서.pdf"', home)
+        self.assertIn('download="Woojune_Park_CV.pdf"', pages["cv/index.html"])
+        self.assertNotIn("@CV_", home)
+        for html in pages.values():
+            self.assertNotIn("files/cv.pdf", html)
+            self.assertNotIn("files/cv-ko.pdf", html)
