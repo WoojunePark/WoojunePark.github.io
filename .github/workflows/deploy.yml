@@ -39,6 +39,7 @@ jobs:
         env:
           CHROME: /usr/bin/google-chrome
           CF_WEB_ANALYTICS_TOKEN: ${{ vars.CF_WEB_ANALYTICS_TOKEN }}
+          PORTFOLIO_COUNTS_HOST: ${{ vars.PORTFOLIO_COUNTS_HOST }}
         run: python build.py --pdf
       - if: steps.data.outputs.ready == 'true'
         uses: actions/configure-pages@v6
