@@ -1,7 +1,7 @@
 {
   "schema_version": "final-offer.site-public/v1",
   "updated": "2026-12-21",
-  "content_hash": "sha256:73bae80b0d1e9dbd9946b15e9784e663e2fe7b1be36de78f421636011a10c9ee",
+  "content_hash": "sha256:8c0783e9a6cc50b8822e1efae554d039146410017b93201675ca82645b271883",
   "site": {
     "url": "https://woojunepark.com",
     "cv_file_prefix": "CV_Woojune_Park",
@@ -35,13 +35,13 @@
   },
   "about": [
     {
-      "text": "I am a Senior Researcher in XR Standards at LG Electronics, building NEXA ONE to turn product design files into 3D Gaussian Splatting training data using exact camera poses and 3D points instead of structure-from-motion. With method and parameters unchanged, its point clouds raised average PSNR from 37.74 to 39.27 dB with NVIDIA NuRec (3DGUT) and from 34.63 to 38.00 dB with Postshot on LG appliance datasets."
+      "text": "\nI am a Senior Researcher in XR Standards at LG Electronics, building NEXA ONE to turn product design files\ninto 3D Gaussian Splatting training data using exact camera poses and 3D points instead of structure-from-motion.\nWith method and parameters unchanged, its point clouds raised average PSNR from 37.74 to 39.27 dB with\nNVIDIA NuRec (3DGUT) and from 34.63 to 38.00 dB with Postshot on LG appliance datasets."
     },
     {
-      "text": "My work also spans synthetic ground-truth labels and simulation / 3D VQA systems, target-less CLOiD camera calibration that cut projection error from over 20 px to under 5 px, and MCP / LangGraph LLM agents whose \"optimize for web\" test reduced a 207.54 MB asset to 4.80 MB in one iteration."
+      "text": "\nMy work also spans synthetic ground-truth labels and simulation / 3D VQA systems,\ntarget-less CLOiD camera calibration that cut projection error from over 20 px to under 5 px, and\nMCP / LangGraph LLM agents whose \"optimize for web\" test reduced a 207.54 MB asset to 4.80 MB in one iteration."
     },
     {
-      "text": "I received my M.S. and B.E. in Electronics Engineering from Sogang University. My graduate research covered camera pose estimation and multi-view stereo for omnidirectional imaging."
+      "text": "\nI received my M.S. and B.E. in Electronics Engineering from Sogang University. My graduate research covered\ncamera pose estimation and multi-view stereo for omnidirectional imaging."
     }
   ],
   "experience": [
@@ -55,22 +55,22 @@
           "to": "present",
           "bullets": [
             {
-              "text": "Built NEXA ONE, a 3ds Max plugin that turns product design scenes into 3D Gaussian Splatting training datasets using exact camera poses and 3D points instead of structure-from-motion. On LG appliance datasets, NEXA point clouds raised average PSNR from 37.74 to 39.27 dB with NVIDIA NuRec (3DGUT) and from 34.63 to 38.00 dB with Postshot, with method and parameters unchanged."
+              "text": "\nBuilt NEXA ONE, a 3ds Max plugin that turns product design scenes into 3D Gaussian Splatting training\ndatasets using exact camera poses and 3D points instead of structure-from-motion. On LG appliance datasets,\nNEXA point clouds raised average PSNR from 37.74 to 39.27 dB with NVIDIA NuRec (3DGUT) and from\n34.63 to 38.00 dB with Postshot, with method and parameters unchanged."
             },
             {
-              "text": "Calibrated the uncalibrated head RGB cameras of LG's CLOiD humanoid robot without a calibration target: SAM2 arm segmentation, forward-kinematics pose initialization, and optimization of 5 distortion and 6 pose parameters against the robot's 3D model cut projection error from over 20 px to under 5 px."
+              "text": "\nCalibrated the uncalibrated head RGB cameras of LG's CLOiD humanoid robot without a calibration target:\nSAM2 arm segmentation, forward-kinematics pose initialization, and optimization of 5 distortion and\n6 pose parameters against the robot's 3D model cut projection error from over 20 px to under 5 px."
             },
             {
-              "text": "Added pixel-aligned ground-truth labels to a synthetic 3D data pipeline: metric depth and surface normals as unfiltered 32-bit float EXR, automatic object-ID masks with an annotation file, and dataset-wide depth bounds computed from 8 bounding-box corners per camera instead of every vertex."
+              "text": "\nAdded pixel-aligned ground-truth labels to a synthetic 3D data pipeline: metric depth and surface normals\nas unfiltered 32-bit float EXR, automatic object-ID masks with an annotation file, and dataset-wide depth\nbounds computed from 8 bounding-box corners per camera instead of every vertex."
             },
             {
-              "text": "Stood up Scenesmith agentic indoor-scene generation, SplatTalk 3D VQA and vLLM serving of Qwen3.6-35B across 2 L40S GPUs on a SLURM cluster; loaded Gaussian Splat scenes into NVIDIA Isaac Sim 6.0 and documented its splat rendering artifacts."
+              "text": "\nStood up Scenesmith agentic indoor-scene generation, SplatTalk 3D VQA and vLLM serving of Qwen3.6-35B\nacross 2 L40S GPUs on a SLURM cluster; loaded Gaussian Splat scenes into NVIDIA Isaac Sim 6.0 and\ndocumented its splat rendering artifacts."
             },
             {
               "text": "Built a LangGraph prototype that pairs home scenes with VLA/VLN task queries using anonymized records of real appliance purchases and virtual personas."
             },
             {
-              "text": "Researched importance-weighted camera placement for Gaussian Splatting using image gradients, depth edges, SAM3 segmentation and OCR lifted into a 3D importance field; built a 23-scene appliance dataset and labeling tool. In a preliminary result on one scene, naive close-ups lowered important-region PSNR to 33.78 dB versus 35.02 dB orbit-only; a patch-crop training schedule recovered 34.98 dB and reached 35.25 dB."
+              "text": "\nResearched importance-weighted camera placement for Gaussian Splatting using image gradients, depth\nedges, SAM3 segmentation and OCR lifted into a 3D importance field; built a 23-scene appliance dataset\nand labeling tool. In a preliminary result on one scene, naive close-ups lowered important-region PSNR\nto 33.78 dB versus 35.02 dB orbit-only; a patch-crop training schedule recovered 34.98 dB and reached 35.25 dB."
             }
           ]
         },
@@ -80,22 +80,22 @@
           "to": "2025-12",
           "bullets": [
             {
-              "text": "Developed an MCP-based tool that lets marketers run 3D asset optimization autonomously, then extended it into a self-improving LangGraph agent with agentic optimization loops."
+              "text": "\nDeveloped an MCP-based tool that lets marketers run 3D asset optimization autonomously, then extended it\ninto a self-improving LangGraph agent with agentic optimization loops."
             },
             {
-              "text": "Implemented a LangGraph agent in which an LLM selects a preset, then a capped measure / decide / optimize loop gives it measured metrics (gltf-transform) and targets; it accepts the result or sets the next RapidCompact parameters. On a test asset, \"optimize for web\" took 207.54 MB to 4.80 MB (-97.7%) and 2,607,777 to 231,456 triangles (-91.1%) in one iteration."
+              "text": "\nImplemented a LangGraph agent in which an LLM selects a preset, then a capped measure / decide / optimize\nloop gives it measured metrics (gltf-transform) and targets; it accepts the result or sets the next\nRapidCompact parameters. On a test asset, \"optimize for web\" took 207.54 MB to 4.80 MB (-97.7%) and\n2,607,777 to 231,456 triangles (-91.1%) in one iteration."
             },
             {
-              "text": "Built an MCP server exposing V-Ray-to-PBR conversion and optimization to an LLM chat through a sequential job queue with progress tracking and e-mail notices; reworked the pipeline into headless Blender background jobs to fix context errors in server threads."
+              "text": "\nBuilt an MCP server exposing V-Ray-to-PBR conversion and optimization to an LLM chat through a sequential\njob queue with progress tracking and e-mail notices; reworked the pipeline into headless Blender background\njobs to fix context errors in server threads."
             },
             {
-              "text": "Automated the optimization of high-fidelity 3D assets (3ds Max + V-Ray) for web and mobile AR: 200+ assets, average file size from about 4 GB to about 4 MB, deployed on LG.com (US) so customers can view TV products at real scale."
+              "text": "\nAutomated the optimization of high-fidelity 3D assets (3ds Max + V-Ray) for web and mobile AR: 200+ assets,\naverage file size from about 4 GB to about 4 MB, deployed on LG.com (US) so customers can view TV products\nat real scale."
             },
             {
-              "text": "Built 3DGTP AUTO, a Python tool for headless 3ds Max preprocessing, V-Ray-to-PBR conversion, preset-driven mesh and texture optimization with combinatorial parameter sweeps, and Blender post-processing to GLB and USDZ. Wrote a screen-image replacement script with automatic inspection renders and used it to update 136 TV assets, each checked in iPhone AR."
+              "text": "\nBuilt 3DGTP AUTO, a Python tool for headless 3ds Max preprocessing, V-Ray-to-PBR conversion, preset-driven\nmesh and texture optimization with combinatorial parameter sweeps, and Blender post-processing to GLB\nand USDZ. Wrote a screen-image replacement script with automatic inspection renders and used it to update\n136 TV assets, each checked in iPhone AR."
             },
             {
-              "text": "Built an interactive display demo with 3D Gaussian Splatting reconstructed from V-Ray renders, integrating HTC Vive tracking with Unreal Engine 5 nDisplay for real-time parallax; rendered in real time at 4K and demonstrated to executives at LG’s A2X Center and Design Center. The V-Ray baseline takes about 40 minutes per frame on average."
+              "text": "\nBuilt an interactive display demo with 3D Gaussian Splatting reconstructed from V-Ray renders, integrating\nHTC Vive tracking with Unreal Engine 5 nDisplay for real-time parallax; rendered in real time at 4K and\ndemonstrated to executives at LG’s A2X Center and Design Center.\nThe V-Ray baseline takes about 40 minutes per frame on average."
             }
           ]
         },
@@ -105,10 +105,10 @@
           "to": "2023-02",
           "bullets": [
             {
-              "text": "Fixed an ELoom3D cloth-simulator bug that made single-UV garments load slower than multi-UV ones; after the fix, a sample garment loaded in 0.06 s (single UV) vs. 0.21 s (multi UV)."
+              "text": "\nFixed an ELoom3D cloth-simulator bug that made single-UV garments load slower than multi-UV ones;\nafter the fix, a sample garment loaded in 0.06 s (single UV) vs. 0.21 s (multi UV)."
             },
             {
-              "text": "Improved automatic quad-mesh post-processing of Instant Meshes output for simulated garments: removed flipped and overlapping faces and merged nearby vertices without opening holes."
+              "text": "\nImproved automatic quad-mesh post-processing of Instant Meshes output for simulated garments:\nremoved flipped and overlapping faces and merged nearby vertices without opening holes."
             }
           ]
         }
@@ -188,10 +188,10 @@
       "details": "vol. 26, 2024",
       "date": "2024",
       "doi": "10.1109/TMM.2022.3232239",
-      "abstract": "We present MosaicMVS, a novel learning-based depth estimation framework for a mosaic-based omnidirectional multi-view stereo (MVS) camera setup. It uses a regular field of view (FOV) MVS network for an omnidirectional imaging setup with explicit consideration of hypothetical voxel-wise FOV overlaps. The resulting depth predictions are accurate and agree on the omnidirectional multi-view geometry. Unlike existing MVS setups, MosaicMVS camera setup can be easily applied to omnidirectional indoor scenes without having to account for constraints such as intricate epipolar constraints and the distortion of omnidirectional cameras. We validate the effectiveness of our framework on a new challenging indoor dataset in terms of depth estimation, reconstruction, and view synthesis. We also present new evaluation metric to check reconstruction performance using post-processed masks for accurate evaluation without any ground truth depth map or laser-scanned reconstructions. Experimental results show that our framework outperforms the state-of-the-art MVS methods in a large margin in all test scenes.",
+      "abstract": "\nWe present MosaicMVS, a novel learning-based depth estimation framework for a mosaic-based omnidirectional\nmulti-view stereo (MVS) camera setup. It uses a regular field of view (FOV) MVS network for an omnidirectional\nimaging setup with explicit consideration of hypothetical voxel-wise FOV overlaps. The resulting depth\npredictions are accurate and agree on the omnidirectional multi-view geometry. Unlike existing MVS setups,\nMosaicMVS camera setup can be easily applied to omnidirectional indoor scenes without having to account for\nconstraints such as intricate epipolar constraints and the distortion of omnidirectional cameras. We validate\nthe effectiveness of our framework on a new challenging indoor dataset in terms of depth estimation,\nreconstruction, and view synthesis. We also present new evaluation metric to check reconstruction performance\nusing post-processed masks for accurate evaluation without any ground truth depth map or laser-scanned\nreconstructions. Experimental results show that our framework outperforms the state-of-the-art MVS methods in\na large margin in all test scenes.",
       "abstract_source": "https://ieeexplore.ieee.org/document/10005048",
       "publisher": "IEEE",
-      "summary": "Learning-based multi-view stereo depth estimation for a mosaic-based omnidirectional camera setup in indoor scenes, with a new indoor dataset and a mask-based reconstruction metric. Joint first author.",
+      "summary": "\nLearning-based multi-view stereo depth estimation for a mosaic-based omnidirectional camera setup in indoor\nscenes, with a new indoor dataset and a mask-based reconstruction metric. Joint first author.",
       "keywords": [
         "Multi-view stereo",
         "depth estimation",
@@ -205,16 +205,16 @@
         {
           "file": "assets/pubs/woojunepark-2024-tmm-mosaicmvs-fig1-omnidirectional-camera-setup-overview.png",
           "source": "https://doi.org/10.1109/TMM.2022.3232239 (published paper, page 2)",
-          "caption": "Fig. 1. Our MosaicMVS estimates the depth of the target image using source images from a novel mosaic-based omnidirectional MVS camera setup. Red blocks represent the camera positions that are divergent to the center of the rotation.",
-          "alt": "Left: a 3D reconstruction of an indoor room with a dome of red camera frustums around a rotation centre, all facing outward. Middle: a zoomed grid of those cameras, a green target camera surrounded by numbered red source cameras. Right: RGB source views go into a MosaicMVS block that outputs an estimated depth map for the target view.",
-          "credit": "© 2024 IEEE. Reprinted from Min-Jung Shin et al., \"MosaicMVS: Mosaic-Based Omnidirectional Multi-View Stereo for Indoor Scenes,\" IEEE Transactions on Multimedia, 2024, doi:10.1109/TMM.2022.3232239."
+          "caption": "\nFig. 1. Our MosaicMVS estimates the depth of the target image using source images from a novel\nmosaic-based omnidirectional MVS camera setup. Red blocks represent the camera positions that are\ndivergent to the center of the rotation.",
+          "alt": "\nLeft: a 3D reconstruction of an indoor room with a dome of red camera frustums around a rotation centre,\nall facing outward. Middle: a zoomed grid of those cameras, a green target camera surrounded by numbered red\nsource cameras. Right: RGB source views go into a MosaicMVS block that outputs an estimated depth map for the\ntarget view.",
+          "credit": "© 2024 IEEE. Reprinted from Min-Jung Shin et al., \"MosaicMVS: Mosaic-Based Omnidirectional\nMulti-View Stereo for Indoor Scenes,\" IEEE Transactions on Multimedia, 2024, doi:10.1109/TMM.2022.3232239."
         },
         {
           "file": "assets/pubs/woojunepark-2024-tmm-mosaicmvs-fig6-qualitative-comparison-depth-estimation.png",
           "source": "https://doi.org/10.1109/TMM.2022.3232239 (published paper, page 8)",
           "caption": "Fig. 6. Qualitative comparison depth estimation results on SAOI scene 1.",
-          "alt": "Grid of grayscale depth maps for several indoor views of the same scene, one row per view. Columns: the RGB input, then depth from COLMAP, AACVP, CVP, SSCVP, Vis and the proposed method. COLMAP output is sparse and noisy; the proposed method gives smooth, complete depth, including on reflective furniture and plain walls.",
-          "credit": "© 2024 IEEE. Reprinted from Min-Jung Shin et al., \"MosaicMVS: Mosaic-Based Omnidirectional Multi-View Stereo for Indoor Scenes,\" IEEE Transactions on Multimedia, 2024, doi:10.1109/TMM.2022.3232239."
+          "alt": "\nGrid of grayscale depth maps for several indoor views of the same scene, one row per view. Columns: the RGB\ninput, then depth from COLMAP, AACVP, CVP, SSCVP, Vis and the proposed method. COLMAP output is sparse and\nnoisy; the proposed method gives smooth, complete depth, including on reflective furniture and plain walls.",
+          "credit": "© 2024 IEEE. Reprinted from Min-Jung Shin et al., \"MosaicMVS: Mosaic-Based Omnidirectional\nMulti-View Stereo for Indoor Scenes,\" IEEE Transactions on Multimedia, 2024, doi:10.1109/TMM.2022.3232239."
         }
       ]
     },
@@ -249,10 +249,10 @@
       "details": "44(1):10-23, 2022",
       "date": "2022-02",
       "doi": "10.4218/etrij.2021-0303",
-      "abstract": "Despite the significant progress in camera pose estimation and structure-from-motion reconstruction from unstructured images, methods that exploit a priori information on camera arrangements have been overlooked. Conventional state-of-the-art methods do not exploit the geometric structure to recover accurate camera poses from a set of patch images in an array for mosaic-based imaging that creates a wide field-of-view image by sewing together a collection of regular images. We propose a camera pose estimation framework that exploits the array-structured image settings in each incremental reconstruction step. It consists of the two-way registration, the 3D point outlier elimination and the bundle adjustment with a constraint term for consistent rotation vectors to reduce reprojection errors during optimization. We demonstrate that by using individual images' connected structures at different camera pose estimation steps, we can estimate camera poses more accurately from all structured mosaic-based image sets, including omnidirectional scenes.",
+      "abstract": "\nDespite the significant progress in camera pose estimation and structure-from-motion reconstruction from\nunstructured images, methods that exploit a priori information on camera arrangements have been overlooked.\nConventional state-of-the-art methods do not exploit the geometric structure to recover accurate camera poses\nfrom a set of patch images in an array for mosaic-based imaging that creates a wide field-of-view image by\nsewing together a collection of regular images. We propose a camera pose estimation framework that exploits the\narray-structured image settings in each incremental reconstruction step. It consists of the two-way\nregistration, the 3D point outlier elimination and the bundle adjustment with a constraint term for consistent\nrotation vectors to reduce reprojection errors during optimization. We demonstrate that by using individual\nimages' connected structures at different camera pose estimation steps, we can estimate camera poses more\naccurately from all structured mosaic-based image sets, including omnidirectional scenes.",
       "abstract_source": "https://onlinelibrary.wiley.com/doi/full/10.4218/etrij.2021-0303",
       "publisher": "Electronics and Telecommunications Research Institute (ETRI)",
-      "summary": "A camera pose estimation framework that exploits the known array structure of mosaic-based image sets (two-way registration, 3D point outlier elimination, rotation-constrained bundle adjustment), including omnidirectional scenes. Joint first author.",
+      "summary": "\nA camera pose estimation framework that exploits the known array structure of mosaic-based image sets (two-way\nregistration, 3D point outlier elimination, rotation-constrained bundle adjustment), including omnidirectional\nscenes. Joint first author.",
       "keywords": [
         "camera pose estimation",
         "mosaic-based image",
@@ -265,8 +265,8 @@
         {
           "file": "assets/pubs/woojunepark-2022-etrij-array-camera-pose-fig2-omnidirectional-camera-rig.png",
           "source": "https://onlinelibrary.wiley.com/cms/asset/1bdf8dbe-0baa-436d-b8eb-88ab0dcf5704/etr212447-fig-0002-m.png",
-          "caption": "FIGURE 2 Example of generalized omnidirectional camera rig. (A) Top cross-section view of the mosaic-based omnidirectional camera rig. (B) Side cross-section view of the mosaic-based omnidirectional camera rig",
-          "alt": "Two line drawings of a ring-shaped multi-camera rig. (A) Top view: cameras sit around a circle, lines from the centre mark an equal angular step between neighbours, and overlapping blue view cones show adjacent fields of view. (B) Side view: cameras lie on a vertical arc with the same overlapping cones.",
+          "caption": "\nFIGURE 2 Example of generalized omnidirectional camera rig. (A) Top cross-section view of the mosaic-based\nomnidirectional camera rig. (B) Side cross-section view of the mosaic-based omnidirectional camera rig",
+          "alt": "\nTwo line drawings of a ring-shaped multi-camera rig. (A) Top view: cameras sit around a circle, lines from\nthe centre mark an equal angular step between neighbours, and overlapping blue view cones show adjacent\nfields of view. (B) Side view: cameras lie on a vertical arc with the same overlapping cones.",
           "credit": "© 2022 ETRI, KOGL Type 4",
           "no_changes": true
         },
@@ -274,7 +274,7 @@
           "file": "assets/pubs/woojunepark-2022-etrij-array-camera-pose-fig3-framework-flowchart.jpg",
           "source": "https://onlinelibrary.wiley.com/cms/asset/2b088e58-88d9-4f42-ae28-ad43a7d47987/etr212447-fig-0003-m.jpg",
           "caption": "FIGURE 3 Overall flowchart of the proposed framework",
-          "alt": "Vertical flowchart. Inputs: images plus camera distortion and intrinsic parameters from calibration patterns. Steps: undistortion; correspondence search; two-way registration (vertical and horizontal image registration and essential matrix estimation, 3D point triangulation); 3D outlier elimination; fusion; bundle adjustment. Outputs: camera poses and point cloud.",
+          "alt": "\nVertical flowchart. Inputs: images plus camera distortion and intrinsic parameters from calibration patterns.\nSteps: undistortion; correspondence search; two-way registration (vertical and horizontal image registration\nand essential matrix estimation, 3D point triangulation); 3D outlier elimination; fusion; bundle adjustment.\nOutputs: camera poses and point cloud.",
           "credit": "© 2022 ETRI, KOGL Type 4",
           "no_changes": true
         }
@@ -310,10 +310,10 @@
       "details": "2021",
       "date": "2021-05",
       "doi": "10.1109/ISCAS51556.2021.9401585",
-      "abstract": "This paper presents a novel structured camera pose estimation framework for mosaic-based omnidirectional imaging, i.e., producing a wide field of view (FoV) image that covers an entire sphere of the surroundings from a set of regular FoV images. With the effective utilization of geometric priors, the proposed framework exploits an individual image's connected structure while sequentially extracting correspondence between them. In the proposed framework, 2DSfM, a structure from motion method for multi-view images in structured 2D grids, is also proposed. Additionally, we propose a constraint term for rotation vectors in the bundle adjustment process that efficiently incorporates structural priors. We demonstrate our framework on structured omnidirectional image scenes and compare to existing frameworks. The experimental results show that our framework outperforms well-known conventional frameworks regarding both average reprojection error and reconstruction results.",
+      "abstract": "\nThis paper presents a novel structured camera pose estimation framework for mosaic-based omnidirectional\nimaging, i.e., producing a wide field of view (FoV) image that covers an entire sphere of the surroundings from\na set of regular FoV images. With the effective utilization of geometric priors, the proposed framework exploits\nan individual image's connected structure while sequentially extracting correspondence between them. In the\nproposed framework, 2DSfM, a structure from motion method for multi-view images in structured 2D grids, is also\nproposed. Additionally, we propose a constraint term for rotation vectors in the bundle adjustment process that\nefficiently incorporates structural priors. We demonstrate our framework on structured omnidirectional image\nscenes and compare to existing frameworks. The experimental results show that our framework outperforms\nwell-known conventional frameworks regarding both average reprojection error and reconstruction results.",
       "abstract_source": "https://ieeexplore.ieee.org/document/9401585",
       "publisher": "IEEE",
-      "summary": "Structured camera pose estimation for mosaic-based omnidirectional imaging: 2DSfM, a structure-from-motion method for images in structured 2D grids, plus a rotation-vector constraint in bundle adjustment. Joint first author.",
+      "summary": "\nStructured camera pose estimation for mosaic-based omnidirectional imaging: 2DSfM, a structure-from-motion method\nfor images in structured 2D grids, plus a rotation-vector constraint in bundle adjustment. Joint first author.",
       "keywords": [
         "Camera pose estimation",
         "omnidirectional imaging",
@@ -328,15 +328,15 @@
           "file": "assets/pubs/woojunepark-2021-iscas-structured-camera-pose-fig1-framework-overview.png",
           "source": "https://doi.org/10.1109/ISCAS51556.2021.9401585 (published paper, page 2)",
           "caption": "Fig. 1. Overall flow of the proposed framework.",
-          "alt": "Block diagram, left to right: input images with internal camera parameters; correspondence search (feature extraction, feature matching, outlier elimination); 2DSfM (initialization, 2D image registration, triangulation), loop closure and bundle adjustment with a re-triangulation loop; output camera poses and 3D structure.",
-          "credit": "© 2021 IEEE. Reprinted from Woojune Park et al., \"Structured Camera Pose Estimation for Mosaic-Based Omnidirectional Imaging,\" IEEE International Symposium on Circuits and Systems (ISCAS), 2021, doi:10.1109/ISCAS51556.2021.9401585."
+          "alt": "\nBlock diagram, left to right: input images with internal camera parameters; correspondence search (feature\nextraction, feature matching, outlier elimination); 2DSfM (initialization, 2D image registration,\ntriangulation), loop closure and bundle adjustment with a re-triangulation loop; output camera poses and 3D\nstructure.",
+          "credit": "\n© 2021 IEEE. Reprinted from Woojune Park et al., \"Structured Camera Pose Estimation for Mosaic-Based\nOmnidirectional Imaging,\" IEEE International Symposium on Circuits and Systems (ISCAS), 2021,\ndoi:10.1109/ISCAS51556.2021.9401585."
         },
         {
           "file": "assets/pubs/woojunepark-2021-iscas-structured-camera-pose-fig2-pose-comparison.png",
           "source": "https://doi.org/10.1109/ISCAS51556.2021.9401585 (published paper, page 3)",
-          "caption": "Fig. 2. Comparison of pose estimation frameworks on the ETRI 360° dataset scene 1. Camera position of each image is visualized as a red block.",
-          "alt": "Three renderings of estimated camera positions as small red boxes forming a spherical shell. (a) VSFM: a shell with slightly uneven rows. (b) COLMAP: a gap in the shell and a strip of cameras detached outside it. (c) Proposed: a closed, regular shell, with a black axis marker on one camera.",
-          "credit": "© 2021 IEEE. Reprinted from Woojune Park et al., \"Structured Camera Pose Estimation for Mosaic-Based Omnidirectional Imaging,\" IEEE International Symposium on Circuits and Systems (ISCAS), 2021, doi:10.1109/ISCAS51556.2021.9401585."
+          "caption": "\nFig. 2. Comparison of pose estimation frameworks on the ETRI 360° dataset scene 1. Camera position of each image\nis visualized as a red block.",
+          "alt": "\nThree renderings of estimated camera positions as small red boxes forming a spherical shell. (a) VSFM: a\nshell with slightly uneven rows. (b) COLMAP: a gap in the shell and a strip of cameras detached outside it.\n(c) Proposed: a closed, regular shell, with a black axis marker on one camera.",
+          "credit": "\n© 2021 IEEE. Reprinted from Woojune Park et al., \"Structured Camera Pose Estimation for Mosaic-Based\nOmnidirectional Imaging,\" IEEE International Symposium on Circuits and Systems (ISCAS), 2021,\ndoi:10.1109/ISCAS51556.2021.9401585."
         }
       ]
     },
@@ -368,10 +368,10 @@
       "details": "2021",
       "date": "2021-06",
       "doi": "10.1109/ITC-CSCC52171.2021.9501460",
-      "abstract": "The recent success on convolutional neural networks (CNNs) research has triggered the interest to improve the stereo reconstruction. There have been many considerations to reconstruct unstructured general images. However, photos taken in an unstructured environment are not well applied to previous research techniques. This paper proposes a robust method in this special environment. First, camera parameters are extracted using two types of Structure-from-Motion (SfM). In general, intrinsic camera parameters are extracted via camera calibration, and extrinsic parameters are computed by SfM. After that, we put these parameters as an input into two types of multiview stereo methods and compare the results of each methods. Finally, the structured indoor dataset which is called ETRI 360° dataset has better reconstruction results compared with unstructured dataset by using specific SfM and MVS methods.",
+      "abstract": "\nThe recent success on convolutional neural networks (CNNs) research has triggered the interest to improve the\nstereo reconstruction. There have been many considerations to reconstruct unstructured general images. However,\nphotos taken in an unstructured environment are not well applied to previous research techniques. This paper\nproposes a robust method in this special environment. First, camera parameters are extracted using two types of\nStructure-from-Motion (SfM). In general, intrinsic camera parameters are extracted via camera calibration, and\nextrinsic parameters are computed by SfM. After that, we put these parameters as an input into two types of\nmultiview stereo methods and compare the results of each methods. Finally, the structured indoor dataset which\nis called ETRI 360° dataset has better reconstruction results compared with unstructured dataset by using\nspecific SfM and MVS methods.",
       "abstract_source": "https://ieeexplore.ieee.org/document/9501460",
       "publisher": "IEEE",
-      "summary": "Compares two Structure-from-Motion camera calibrations as input to two multi-view stereo methods, and shows better reconstructions on the structured ETRI 360° indoor dataset than on unstructured data. Second author.",
+      "summary": "\nCompares two Structure-from-Motion camera calibrations as input to two multi-view stereo methods, and shows better\nreconstructions on the structured ETRI 360° indoor dataset than on unstructured data. Second author.",
       "keywords": [
         "Multi-view stereo",
         "3D reconstruction",
@@ -436,7 +436,7 @@
       "venue": "32nd Workshop on Image Processing and Image Understanding (IPIU)",
       "details": "poster, 2020",
       "date": "2020-02",
-      "summary": "Single-image super-resolution with a hardware-optimized, layer-wise quantizer trained jointly with the network (poster). First author.",
+      "summary": "\nSingle-image super-resolution with a hardware-optimized, layer-wise quantizer trained jointly with the network\n(poster). First author.",
       "keywords": [
         "single image super resolution",
         "layer-wise quantizer",
@@ -472,9 +472,9 @@
       "venue": "US Patent US12205323B2",
       "details": "granted 2025-01-21",
       "date": "2025-01",
-      "abstract": "Disclosed herein are an apparatus for estimating a camera pose using multi-view images of a 2D array structure and a method using the same. The method performed by the apparatus includes acquiring multi-view images from a 2D array camera system, forming a 2D image link structure corresponding to the multi-view images in consideration of the geometric structure of the camera system, estimating an initial camera pose based on an adjacent image extracted from the 2D image link structure and a pair of corresponding feature points, and estimating a final camera pose by reconstructing a 3D structure based on the initial camera pose and performing correction so as to minimize a reprojection error of the reconstructed 3D structure.",
+      "abstract": "\nDisclosed herein are an apparatus for estimating a camera pose using multi-view images of a 2D array structure\nand a method using the same. The method performed by the apparatus includes acquiring multi-view images from a\n2D array camera system, forming a 2D image link structure corresponding to the multi-view images in\nconsideration of the geometric structure of the camera system, estimating an initial camera pose based on an\nadjacent image extracted from the 2D image link structure and a pair of corresponding feature points, and\nestimating a final camera pose by reconstructing a 3D structure based on the initial camera pose and performing\ncorrection so as to minimize a reprojection error of the reconstructed 3D structure.",
       "abstract_source": "https://patents.google.com/patent/US12205323B2/en",
-      "summary": "Granted US patent on estimating camera poses from multi-view images of a 2D array camera system through a 2D image link structure and reprojection-error correction; extends the ISCAS 2021 work.",
+      "summary": "\nGranted US patent on estimating camera poses from multi-view images of a 2D array camera system through a 2D image\nlink structure and reprojection-error correction; extends the ISCAS 2021 work.",
       "keywords": [
         "Camera pose",
         "multi-view images",
@@ -488,15 +488,15 @@
         {
           "file": "assets/pubs/woojunepark-2025-us12205323b2-camera-pose-2d-array-fig3-method-flowchart.png",
           "source": "https://patentimages.storage.googleapis.com/6d/e6/4a/21e912a947283e/US12205323-20250121-D00003.png",
-          "caption": "FIG. 3 is a flowchart illustrating a method for estimating a camera pose according to an embodiment of the present invention",
-          "alt": "Flowchart with four boxes between Start and End: acquire multi-view images (S310), form a 2D image link structure (S320), estimate an initial camera pose (S330), and estimate the final camera pose (S340).",
+          "caption": "\nFIG. 3 is a flowchart illustrating a method for estimating a camera pose according to an embodiment of the\npresent invention",
+          "alt": "\nFlowchart with four boxes between Start and End: acquire multi-view images (S310), form a 2D image link\nstructure (S320), estimate an initial camera pose (S330), and estimate the final camera pose (S340).",
           "credit": "US 12,205,323 B2, FIG. 3 (USPTO drawing)"
         },
         {
           "file": "assets/pubs/woojunepark-2025-us12205323b2-camera-pose-2d-array-fig5-2d-array-camera-system.png",
           "source": "https://patentimages.storage.googleapis.com/4d/16/c1/de915b8cfc7441/US12205323-20250121-D00005.png",
-          "caption": "FIGS. 5 to 6 are views illustrating an example of a 2D array camera system according to the present invention (FIG. 5 shown)",
-          "alt": "3D plot of camera positions in a 2D array camera system: wireframe camera frustums arranged in concentric rings on a horizontal plane, every camera facing outward from the centre, drawn inside a box with labelled x, y and z axes.",
+          "caption": "\nFIGS. 5 to 6 are views illustrating an example of a 2D array camera system according to the present invention\n(FIG. 5 shown)",
+          "alt": "\n3D plot of camera positions in a 2D array camera system: wireframe camera frustums arranged in concentric rings\non a horizontal plane, every camera facing outward from the centre, drawn inside a box with labelled x, y and\nz axes.",
           "credit": "US 12,205,323 B2, FIG. 5 (USPTO drawing)"
         }
       ]
@@ -509,19 +509,19 @@
       "summary": "I built NEXA ONE to improve Gaussian Splat inputs for smooth appliances with few features to match across images. The 3ds Max plugin extracts camera poses and depth from CAD scenes to produce dense point clouds.",
       "bullets": [
         {
-          "text": "Showed NEXA point clouds are a drop-in input upgrade: on LG appliance datasets with method and parameters unchanged, average PSNR rose from 37.74 to 39.27 dB with NVIDIA NuRec (3DGUT) and from 34.63 to 38.00 dB with Postshot."
+          "text": "\nShowed NEXA point clouds are a drop-in input upgrade: on LG appliance datasets with method and parameters\nunchanged, average PSNR rose from 37.74 to 39.27 dB with NVIDIA NuRec (3DGUT) and from 34.63 to 38.00 dB\nwith Postshot."
         },
         {
-          "text": "Built the 3ds Max plugin with automatic camera trajectories, exact camera poses and renderer-derived intrinsics exported in COLMAP format, point-cloud initialization, live camera previews and a non-blocking batch render loop for V-Ray CPU/GPU and scanline."
+          "text": "\nBuilt the 3ds Max plugin with automatic camera trajectories, exact camera poses and renderer-derived\nintrinsics exported in COLMAP format, point-cloud initialization, live camera previews and a non-blocking\nbatch render loop for V-Ray CPU/GPU and scanline."
         },
         {
-          "text": "Designed view-proportional, occlusion-aware point sampling with a custom 3ds Max ray caster: per-object voxel grids, bounding-sphere pre-culling and backface culling place colored points only on surfaces the cameras actually see."
+          "text": "\nDesigned view-proportional, occlusion-aware point sampling with a custom 3ds Max ray caster: per-object\nvoxel grids, bounding-sphere pre-culling and backface culling place colored points only on surfaces\nthe cameras actually see."
         },
         {
-          "text": "Implemented shape-adaptive camera placement: ray-cast probing builds a pseudo-hull around an arbitrary scene and a Fibonacci lattice spreads cameras uniformly over it, so the user sets only the camera count."
+          "text": "\nImplemented shape-adaptive camera placement: ray-cast probing builds a pseudo-hull around an arbitrary\nscene and a Fibonacci lattice spreads cameras uniformly over it, so the user sets only the camera count."
         },
         {
-          "text": "Wrote the Python preprocessing CLI (Open3D, OpenCV, NumPy) to merge rendered camera sets, back-project depth into colored point clouds with voxel averaging and statistical outlier removal, extract masks, and convert datasets for Postshot, nerfstudio and research trainers."
+          "text": "\nWrote the Python preprocessing CLI (Open3D, OpenCV, NumPy) to merge rendered camera sets, back-project\ndepth into colored point clouds with voxel averaging and statistical outlier removal, extract masks,\nand convert datasets for Postshot, nerfstudio and research trainers."
         }
       ],
       "tags": [
@@ -538,8 +538,8 @@
       "image": {
         "file": "assets/pubs/woojunepark-2026-lge-nexa-fig1-pipeline.svg",
         "source": "Original diagram drawn for this site from the cited claims, 2026-11-24",
-        "caption": "NEXA ONE turns a product design scene into 3D Gaussian Splatting training data: exact camera poses and 3D points in COLMAP format, with no structure-from-motion step.",
-        "alt": "Block diagram. A box labelled Product design scene points down to a filled black box labelled NEXA ONE, 3ds Max plugin. Beside it a grey dashed box reads no SfM. Two arrows lead from the black box to boxes labelled Exact camera poses and 3D points, and two red arrows lead from those to a red box that reads 3D Gaussian Splatting training data, COLMAP format.",
+        "caption": "\nNEXA ONE turns a product design scene into 3D Gaussian Splatting training data: exact camera poses and 3D points in COLMAP format, with no structure-from-motion step.",
+        "alt": "\nBlock diagram. A box labelled Product design scene points down to a filled black box labelled NEXA ONE, 3ds Max plugin. Beside it a grey dashed box reads no SfM. Two arrows lead from the black box to boxes labelled Exact camera poses and 3D points, and two red arrows lead from those to a red box that reads 3D Gaussian Splatting training data, COLMAP format.",
         "credit": "Diagram drawn for this site"
       },
       "page": {
@@ -570,7 +570,7 @@
             "steps": [
               {
                 "title": "Place the cameras",
-                "text": "Automatic camera trajectories. For an arbitrary scene, ray-cast probing builds a pseudo-hull around it and a Fibonacci lattice spreads cameras uniformly over the hull, so the user sets only the camera count."
+                "text": "\nAutomatic camera trajectories. For an arbitrary scene, ray-cast probing builds a pseudo-hull around it and a\nFibonacci lattice spreads cameras uniformly over the hull, so the user sets only the camera count."
               },
               {
                 "title": "Render",
@@ -583,7 +583,7 @@
               },
               {
                 "title": "Export exact cameras",
-                "text": "Exact camera poses and renderer-derived intrinsics are exported in COLMAP format. Nothing is estimated from the images.",
+                "text": "\nExact camera poses and renderer-derived intrinsics are exported in COLMAP format. Nothing is estimated from\nthe images.",
                 "output": {
                   "kind": "format",
                   "name": "COLMAP"
@@ -591,11 +591,11 @@
               },
               {
                 "title": "Sample the points",
-                "text": "View-proportional, occlusion-aware sampling: a custom 3ds Max ray caster with one voxel grid per object, bounding-sphere pre-culling and backface culling places colored points only on surfaces the cameras actually see."
+                "text": "\nView-proportional, occlusion-aware sampling: a custom 3ds Max ray caster with one voxel grid per object,\nbounding-sphere pre-culling and backface culling places colored points only on surfaces the cameras\nactually see."
               },
               {
                 "title": "Preprocess",
-                "text": "A Python CLI (Open3D, OpenCV, NumPy) merges separately rendered camera sets, back-projects depth into a colored point cloud with voxel averaging and statistical outlier removal, extracts masks, and converts the dataset for Postshot, nerfstudio and research trainers.",
+                "text": "\nA Python CLI (Open3D, OpenCV, NumPy) merges separately rendered camera sets, back-projects depth into a\ncolored point cloud with voxel averaging and statistical outlier removal, extracts masks, and converts the\ndataset for Postshot, nerfstudio and research trainers.",
                 "output": {
                   "kind": "output",
                   "name": "3D Gaussian Splatting training dataset"
@@ -611,7 +611,7 @@
               {
                 "when": "2026-05",
                 "title": "Structure-from-motion failed on a massage-chair scene.",
-                "text": "Estimated geometry is the weak step for product assets: structure-from-motion fails on repetitive and textureless surfaces. NEXA exports exact camera poses and 3D points from the design file and removes that step."
+                "text": "\nEstimated geometry is the weak step for product assets: structure-from-motion fails on repetitive and\ntextureless surfaces. NEXA exports exact camera poses and 3D points from the design file and removes that step."
               },
               {
                 "when": "2026-06",
@@ -631,7 +631,7 @@
             "title": "My part and stack",
             "paragraphs": [
               {
-                "text": "I built the 3ds Max plugin, designed the point sampling, implemented the shape-adaptive camera placement and wrote the preprocessing CLI."
+                "text": "\nI built the 3ds Max plugin, designed the point sampling, implemented the shape-adaptive camera placement and\nwrote the preprocessing CLI."
               }
             ],
             "tags": true
@@ -642,22 +642,22 @@
     {
       "title": "3D Asset Optimization Agent (MCP + LangGraph)",
       "org": "LG Electronics CTO, 3D Graphics",
-      "summary": "An MCP-based tool that lets marketers run 3D asset optimization on their own, later extended into a self-improving LangGraph agent with agentic optimization loops.",
+      "summary": "\nAn MCP-based tool that lets marketers run 3D asset optimization on their own, later extended into a\nself-improving LangGraph agent with agentic optimization loops.",
       "bullets": [
         {
-          "text": "Implemented a LangGraph 3D asset optimization agent; on a test asset, \"optimize for web\" took 207.54 MB to 4.80 MB (-97.7%) and 2,607,777 to 231,456 triangles (-91.1%) in one iteration."
+          "text": "\nImplemented a LangGraph 3D asset optimization agent; on a test asset, \"optimize for web\" took\n207.54 MB to 4.80 MB (-97.7%) and 2,607,777 to 231,456 triangles (-91.1%) in one iteration."
         },
         {
-          "text": "An LLM selects a preset from the request, then a capped measure / decide / optimize loop gives it the measured metrics (gltf-transform) and the targets; it accepts the result or sets the next RapidCompact parameters."
+          "text": "\nAn LLM selects a preset from the request, then a capped measure / decide / optimize loop gives it the\nmeasured metrics (gltf-transform) and the targets; it accepts the result or sets the next RapidCompact\nparameters."
         },
         {
-          "text": "Built an MCP server exposing V-Ray-to-PBR conversion and optimization to an LLM chat (Claude Sonnet 4), with a sequential job queue, progress tracking and e-mail notices for long-running jobs."
+          "text": "\nBuilt an MCP server exposing V-Ray-to-PBR conversion and optimization to an LLM chat (Claude Sonnet 4),\nwith a sequential job queue, progress tracking and e-mail notices for long-running jobs."
         },
         {
           "text": "Reworked the pipeline into headless Blender background jobs to fix context errors in server threads."
         },
         {
-          "text": "Ran a baseline test of plain MCP tools without an agent: 4 of 5 natural-language scenarios succeeded (asset conversion, marketing-image generation, model upload), before redirecting the design from a chat host over tools to a planning agent."
+          "text": "\nRan a baseline test of plain MCP tools without an agent: 4 of 5 natural-language scenarios succeeded\n(asset conversion, marketing-image generation, model upload), before redirecting the design from a\nchat host over tools to a planning agent."
         }
       ],
       "tags": [
@@ -706,7 +706,7 @@
               },
               {
                 "title": "Decision making",
-                "text": "An LLM gets the measured metrics and the targets. It picks a preset, or one of up to 5 adaptive parameter steps, or accepts the result and goes to Finalize. The loop is capped.",
+                "text": "\nAn LLM gets the measured metrics and the targets. It picks a preset, or one of up to 5 adaptive parameter\nsteps, or accepts the result and goes to Finalize. The loop is capped.",
                 "loop": true,
                 "line": "loop",
                 "calls": {
@@ -741,7 +741,7 @@
               "file": "assets/pubs/woojunepark-2026-lge-asset-optimization-agent-fig2-state-machine.svg",
               "source": "Redrawn for this site from the owner's design of the state machine, 2026-11-16",
               "caption": "Redrawn from my design of the state machine.",
-              "alt": "Five state nodes. Input validation leads to measure, measure to decision making. Decision making sends context to an LLM reasoning box and gets a decision back. A red loop runs from decision making to optimization run, which calls the RapidCompact tool, and back to measure. When the decision is complete, decision making leads to finalize, which outputs the optimized GLB and a report.",
+              "alt": "\nFive state nodes. Input validation leads to measure, measure to decision making. Decision making sends\ncontext to an LLM reasoning box and gets a decision back. A red loop runs from decision making to\noptimization run, which calls the RapidCompact tool, and back to measure. When the decision is complete,\ndecision making leads to finalize, which outputs the optimized GLB and a report.",
               "credit": "Diagram drawn for this site"
             }
           },
@@ -753,16 +753,16 @@
               {
                 "when": "2025-08 to 2025-09",
                 "title": "An MCP server exposes a 3D asset conversion pipeline to an LLM chat (Claude Sonnet 4).",
-                "text": "Tools for V-Ray-to-PBR conversion and optimization over a sequential job queue, with progress tracking and e-mail notices for long-running jobs (estimated 30–60 minutes each). The pipeline was reworked into headless Blender background jobs to fix context errors in server threads."
+                "text": "\nTools for V-Ray-to-PBR conversion and optimization over a sequential job queue, with progress tracking\nand e-mail notices for long-running jobs (estimated 30–60 minutes each). The pipeline was reworked into\nheadless Blender background jobs to fix context errors in server threads."
               },
               {
                 "when": "2025-09",
                 "title": "Without an agent, 4 of 5 natural-language scenarios succeeded.",
-                "text": "Asset conversion, marketing-image generation and model upload. The design then moved from a chat host over tools to a planning agent."
+                "text": "\nAsset conversion, marketing-image generation and model upload. The design then moved from a chat host\nover tools to a planning agent."
               },
               {
                 "when": "2025",
-                "title": "A LangGraph agent: an LLM selects a preset from the request, then runs a capped measure / decide / optimize loop.",
+                "title": "\nA LangGraph agent: an LLM selects a preset from the request, then runs a capped measure / decide /\noptimize loop.",
                 "text": "Designed as a state machine, then implemented."
               }
             ]
@@ -773,10 +773,10 @@
             "title": "Why it was built",
             "paragraphs": [
               {
-                "text": "High-fidelity 3D product assets authored in 3ds Max + V-Ray must be optimized before they run in web and mobile AR. That optimization was automated for LG.com (US): 200+ assets, from about 4 GB (the original 3ds Max file plus its textures) to about 4 MB on average; individual assets vary widely."
+                "text": "\nHigh-fidelity 3D product assets authored in 3ds Max + V-Ray must be optimized before they run in web and\nmobile AR. That optimization was automated for LG.com (US): 200+ assets, from about 4 GB (the original\n3ds Max file plus its textures) to about 4 MB on average; individual assets vary widely."
               },
               {
-                "text": "The MCP-based tool lets marketers run that optimization on their own; in the agent, an LLM sets the optimizer's parameters from measured results."
+                "text": "\nThe MCP-based tool lets marketers run that optimization on their own; in the agent, an LLM sets the\noptimizer's parameters from measured results."
               }
             ],
             "related": {
@@ -804,16 +804,16 @@
       "summary": "I calibrated robot cameras and built a LangGraph prototype that generates home scenes and matching robot tasks from anonymized records of real appliance purchases and virtual personas.",
       "bullets": [
         {
-          "text": "Calibrated CLOiD's uncalibrated head RGB cameras without a calibration target: SAM2 arm segmentation, forward-kinematics pose initialization and optimization of 5 distortion and 6 pose parameters against the robot's 3D model cut projection error from over 20 px to under 5 px."
+          "text": "\nCalibrated CLOiD's uncalibrated head RGB cameras without a calibration target: SAM2 arm segmentation,\nforward-kinematics pose initialization and optimization of 5 distortion and 6 pose parameters against\nthe robot's 3D model cut projection error from over 20 px to under 5 px."
         },
         {
-          "text": "Added pixel-aligned ground-truth labels to a synthetic 3D data pipeline: metric depth and surface normals as unfiltered 32-bit float EXR, automatic object-ID masks with an annotation file, and dataset-wide depth bounds computed from 8 bounding-box corners per camera instead of every vertex."
+          "text": "\nAdded pixel-aligned ground-truth labels to a synthetic 3D data pipeline: metric depth and surface normals\nas unfiltered 32-bit float EXR, automatic object-ID masks with an annotation file, and dataset-wide depth\nbounds computed from 8 bounding-box corners per camera instead of every vertex."
         },
         {
-          "text": "Stood up Scenesmith agentic indoor-scene generation (SAM3D assets), SplatTalk 3D VQA and vLLM serving of Qwen3.6-35B across 2 L40S GPUs on a SLURM cluster; loaded Gaussian Splat scenes into NVIDIA Isaac Sim 6.0 and documented its splat rendering artifacts."
+          "text": "\nStood up Scenesmith agentic indoor-scene generation (SAM3D assets), SplatTalk 3D VQA and vLLM serving of\nQwen3.6-35B across 2 L40S GPUs on a SLURM cluster; loaded Gaussian Splat scenes into NVIDIA Isaac Sim 6.0\nand documented its splat rendering artifacts."
         },
         {
-          "text": "Reproduced the evaluation of a Gaussian-Splatting-based vision-language navigation foundation model: 6,000 episodes over 938 scenes in about 100 hours on 2 GPUs, to size compute before adopting it."
+          "text": "\nReproduced the evaluation of a Gaussian-Splatting-based vision-language navigation foundation model:\n6,000 episodes over 938 scenes in about 100 hours on 2 GPUs, to size compute before adopting it."
         },
         {
           "text": "Built a LangGraph agent to generate synthetic data for VLA/VLN training. Actual purchase records determine the appliances. Virtual personas inform their placement and the tasks a robot can perform in the home."
@@ -832,8 +832,8 @@
       "image": {
         "file": "assets/pubs/woojunepark-2026-lge-physical-ai-data-fig1-camera-calibration.svg",
         "source": "Original diagram drawn for this site from the cited claims, 2026-11-24",
-        "caption": "Target-less calibration of the robot's head cameras: SAM2 arm segmentation and forward-kinematics pose initialization feed an optimization of 5 distortion and 6 pose parameters against the robot's 3D model; projection error fell from over 20 px to under 5 px.",
-        "alt": "Block diagram. Two boxes, SAM2 arm segmentation and Forward-kinematics pose initialization, each point down into a filled black box that reads Optimize 5 distortion and 6 pose parameters against the robot's 3D model. A red arrow leads from it to a red box that reads Projection error, over 20 px to under 5 px.",
+        "caption": "\nTarget-less calibration of the robot's head cameras: SAM2 arm segmentation and forward-kinematics pose initialization feed an optimization of 5 distortion and 6 pose parameters against the robot's 3D model; projection error fell from over 20 px to under 5 px.",
+        "alt": "\nBlock diagram. Two boxes, SAM2 arm segmentation and Forward-kinematics pose initialization, each point down into a filled black box that reads Optimize 5 distortion and 6 pose parameters against the robot's 3D model. A red arrow leads from it to a red box that reads Projection error, over 20 px to under 5 px.",
         "credit": "Diagram drawn for this site"
       },
       "page": {
@@ -902,12 +902,12 @@
               {
                 "when": "2026-03 to 2026-05",
                 "title": "Pixel-aligned ground-truth labels in a synthetic 3D data pipeline.",
-                "text": "Metric depth and surface normals as unfiltered 32-bit float EXR, automatic object-ID masks with an annotation file, and dataset-wide depth bounds computed from 8 bounding-box corners per camera instead of every vertex."
+                "text": "\nMetric depth and surface normals as unfiltered 32-bit float EXR, automatic object-ID masks with an annotation\nfile, and dataset-wide depth bounds computed from 8 bounding-box corners per camera instead of every vertex."
               },
               {
                 "when": "2026-04 to 2026-06",
                 "title": "Research systems stood up on a SLURM GPU cluster.",
-                "text": "Scenesmith agentic indoor-scene generation (SAM3D assets), SplatTalk 3D VQA and vLLM serving of Qwen3.6-35B across 2 L40S GPUs. Gaussian Splat scenes loaded into NVIDIA Isaac Sim 6.0, with its splat rendering artifacts documented."
+                "text": "\nScenesmith agentic indoor-scene generation (SAM3D assets), SplatTalk 3D VQA and vLLM serving of Qwen3.6-35B\nacross 2 L40S GPUs. Gaussian Splat scenes loaded into NVIDIA Isaac Sim 6.0, with its splat rendering\nartifacts documented."
               },
               {
                 "when": "2026-09",
@@ -927,7 +927,7 @@
             "title": "My part and stack",
             "paragraphs": [
               {
-                "text": "I calibrated the cameras, added the ground-truth labels, stood up the research systems, reproduced the evaluation and prototyped the scene-context pipeline."
+                "text": "\nI calibrated the cameras, added the ground-truth labels, stood up the research systems, reproduced the\nevaluation and prototyped the scene-context pipeline."
               }
             ],
             "tags": true
@@ -942,22 +942,22 @@
         "number": "4K",
         "text": "rendered in real time, at a quality comparable to V-Ray output that takes about 40 minutes per frame"
       },
-      "summary": "An interactive display demo built on 3D Gaussian Splatting reconstructed from V-Ray renders, with real-time parallax.",
+      "summary": "\nAn interactive display demo built on 3D Gaussian Splatting reconstructed from V-Ray renders, with real-time\nparallax.",
       "bullets": [
         {
           "text": "Integrated HTC Vive tracking with Unreal Engine 5 nDisplay for real-time parallax."
         },
         {
-          "text": "Rendered in real time at 4K, at a quality comparable to V-Ray output that takes about 40 minutes per frame on average."
+          "text": "\nRendered in real time at 4K, at a quality comparable to V-Ray output that takes about 40 minutes per frame on\naverage."
         },
         {
           "text": "Refined the demo over several presentations to executives at LG’s A2X Center and Design Center."
         },
         {
-          "text": "Built the viewer-tracked demo with Live Link tracking into an nDisplay in-camera-VFX setup driven through Switchboard, with the virtual scene calibrated to the measured screen."
+          "text": "\nBuilt the viewer-tracked demo with Live Link tracking into an nDisplay in-camera-VFX setup driven through\nSwitchboard, with the virtual scene calibrated to the measured screen."
         },
         {
-          "text": "Captured a meeting room as a Gaussian Splat scene using own intrinsic calibration code, 550 photos (350 used), Reality Capture alignment with manual control points, Postshot training and Unreal Engine scene setup; derived capture guidelines from the failures."
+          "text": "\nCaptured a meeting room as a Gaussian Splat scene using own intrinsic calibration code, 550 photos (350 used),\nReality Capture alignment with manual control points, Postshot training and Unreal Engine scene setup;\nderived capture guidelines from the failures."
         }
       ],
       "tags": [
@@ -972,8 +972,8 @@
       "image": {
         "file": "assets/pubs/woojunepark-2026-lge-3dgs-display-demo-fig1-pipeline.svg",
         "source": "Original diagram drawn for this site from the cited claims, 2026-11-11",
-        "caption": "Display demo pipeline: V-Ray renders, 3D Gaussian Splatting, Unreal Engine 5 nDisplay with HTC Vive tracking, real-time parallax at 4K.",
-        "alt": "Block diagram. A box labelled V-Ray renders points down to a filled black box labelled 3D Gaussian Splatting, which points right to a box labelled Unreal Engine 5 nDisplay. A box labelled HTC Vive tracking points down into the same nDisplay box. A red arrow leads from it to a red box that reads real-time parallax, 4K.",
+        "caption": "\nDisplay demo pipeline: V-Ray renders, 3D Gaussian Splatting, Unreal Engine 5 nDisplay with HTC Vive tracking, real-time parallax at 4K.",
+        "alt": "\nBlock diagram. A box labelled V-Ray renders points down to a filled black box labelled 3D Gaussian Splatting, which points right to a box labelled Unreal Engine 5 nDisplay. A box labelled HTC Vive tracking points down into the same nDisplay box. A red arrow leads from it to a red box that reads real-time parallax, 4K.",
         "credit": "Diagram drawn for this site"
       }
     },
@@ -984,7 +984,7 @@
         "number": "4 MB",
         "text": "average file size, down from about 4 GB, over 200+ assets; individual assets vary widely"
       },
-      "summary": "Automated the optimization of high-fidelity 3D product assets (3ds Max + V-Ray) for web and mobile AR, so customers on LG.com (US) can view TV products at real scale.",
+      "summary": "\nAutomated the optimization of high-fidelity 3D product assets (3ds Max + V-Ray) for web and mobile AR, so\ncustomers on LG.com (US) can view TV products at real scale.",
       "bullets": [
         {
           "text": "Covered 200+ assets."
@@ -996,10 +996,10 @@
           "text": "Deployed on LG.com (US) for real-scale mobile AR viewing."
         },
         {
-          "text": "Built 3DGTP AUTO, a Python tool that converts 3ds Max + V-Ray product scenes into lightweight GLB and USDZ web/AR assets through headless preprocessing, V-Ray-to-PBR conversion, preset-driven mesh and texture optimization with combinatorial parameter sweeps, and Blender post-processing."
+          "text": "\nBuilt 3DGTP AUTO, a Python tool that converts 3ds Max + V-Ray product scenes into lightweight GLB and USDZ\nweb/AR assets through headless preprocessing, V-Ray-to-PBR conversion, preset-driven mesh and texture\noptimization with combinatorial parameter sweeps, and Blender post-processing."
         },
         {
-          "text": "Wrote a script that swaps screen images inside existing optimized TV assets and regenerates GLB and USDZ with automatic inspection renders; used it to update 136 TV assets, each checked in iPhone AR."
+          "text": "\nWrote a script that swaps screen images inside existing optimized TV assets and regenerates GLB and USDZ\nwith automatic inspection renders; used it to update 136 TV assets, each checked in iPhone AR."
         }
       ],
       "tags": [
@@ -1016,8 +1016,8 @@
       "image": {
         "file": "assets/pubs/woojunepark-2026-lge-3d-asset-optimization-fig1-file-size.svg",
         "source": "Original diagram drawn for this site from the cited claims, 2026-11-11",
-        "caption": "Average file size of a 3ds Max + V-Ray asset before and after optimization, about 4 GB and about 4 MB, with the two areas drawn to scale; 200+ assets.",
-        "alt": "A large black square labelled about 4 GB, 3ds Max + V-Ray asset. An arrow runs from it to a very small red square labelled about 4 MB, web and mobile AR. The two squares are in proportion to the two file sizes, so the red one is barely visible. Text at the top right reads 200+ assets.",
+        "caption": "\nAverage file size of a 3ds Max + V-Ray asset before and after optimization, about 4 GB and about 4 MB, with the two areas drawn to scale; 200+ assets.",
+        "alt": "\nA large black square labelled about 4 GB, 3ds Max + V-Ray asset. An arrow runs from it to a very small red square labelled about 4 MB, web and mobile AR. The two squares are in proportion to the two file sizes, so the red one is barely visible. Text at the top right reads 200+ assets.",
         "credit": "Diagram drawn for this site"
       }
     },
@@ -1031,16 +1031,16 @@
       "summary": "I combined OCR, semantic segmentation and depth edges to identify controls and select camera angles that reveal small labels and corners. The close-up training experiment covers one scene.",
       "bullets": [
         {
-          "text": "Researched per-view importance heatmaps lifted into a 3D importance field for Gaussian Splatting camera selection; built a 23-scene appliance dataset and a labeling tool."
+          "text": "\nResearched per-view importance heatmaps lifted into a 3D importance field for Gaussian Splatting camera\nselection; built a 23-scene appliance dataset and a labeling tool."
         },
         {
-          "text": "Measured that uniformly adding views saturates: tripling a Gaussian Splatting capture from 300 to 900 uniformly placed images changed PSNR by at most +0.14 dB, motivating importance-aware camera placement."
+          "text": "\nMeasured that uniformly adding views saturates: tripling a Gaussian Splatting capture from 300 to 900\nuniformly placed images changed PSNR by at most +0.14 dB, motivating importance-aware camera placement."
         },
         {
-          "text": "Built a single benchmark harness for next-best-view / active view selection, running FisherRF, MUSIQ, ACP, CrossScore and a random baseline from their released code, plus re-implementations of SA-RegGS and my own method."
+          "text": "\nBuilt a single benchmark harness for next-best-view / active view selection, running FisherRF, MUSIQ,\nACP, CrossScore and a random baseline from their released code, plus re-implementations of SA-RegGS\nand my own method."
         },
         {
-          "text": "Preliminary result on one scene: naively adding close-up images lowered PSNR on the semantically important region to 33.78 dB versus 35.02 dB orbit-only; a patch-crop training schedule recovered 34.98 dB and reached 35.25 dB."
+          "text": "\nPreliminary result on one scene: naively adding close-up images lowered PSNR on the semantically important\nregion to 33.78 dB versus 35.02 dB orbit-only; a patch-crop training schedule recovered 34.98 dB and reached\n35.25 dB."
         }
       ],
       "tags": [
@@ -1055,21 +1055,21 @@
       "image": {
         "file": "assets/pubs/woojunepark-2026-lge-camera-placement-fig1-importance-field.svg",
         "source": "Original diagram drawn for this site from the cited claims, 2026-11-24",
-        "caption": "Image gradients, depth edges, SAM3 segmentation and OCR are lifted into a 3D importance field for camera selection.",
-        "alt": "Block diagram. Four boxes in a two-by-two block, labelled Image gradients, Depth edges, SAM3 segmentation and OCR, point down into a filled black box labelled 3D importance field. A red arrow leads from it to a red box labelled Camera selection.",
+        "caption": "\nImage gradients, depth edges, SAM3 segmentation and OCR are lifted into a 3D importance field for camera selection.",
+        "alt": "\nBlock diagram. Four boxes in a two-by-two block, labelled Image gradients, Depth edges, SAM3 segmentation and OCR, point down into a filled black box labelled 3D importance field. A red arrow leads from it to a red box labelled Camera selection.",
         "credit": "Diagram drawn for this site"
       }
     },
     {
       "title": "Camera Pose Estimation and Multi-View Stereo for Mosaic-Based Omnidirectional Imaging",
       "org": "M.S. research, Sogang University",
-      "summary": "Camera pose estimation for array-structured (mosaic-based) omnidirectional camera setups, and learning-based multi-view stereo depth estimation on top of them.",
+      "summary": "\nCamera pose estimation for array-structured (mosaic-based) omnidirectional camera setups, and learning-based\nmulti-view stereo depth estimation on top of them.",
       "bullets": [
         {
-          "text": "Structured camera pose estimation for mosaic-based omnidirectional imaging (IEEE ISCAS, joint first author), later extended into a granted US patent; a camera pose estimation framework for array-structured images (ETRI Journal, joint first author)."
+          "text": "\nStructured camera pose estimation for mosaic-based omnidirectional imaging (IEEE ISCAS, joint first author), later\nextended into a granted US patent; a camera pose estimation framework for array-structured images (ETRI\nJournal, joint first author)."
         },
         {
-          "text": "MosaicMVS, a learning-based multi-view stereo framework for mosaic-based omnidirectional indoor scenes (IEEE Transactions on Multimedia, joint first author)."
+          "text": "\nMosaicMVS, a learning-based multi-view stereo framework for mosaic-based omnidirectional indoor scenes (IEEE\nTransactions on Multimedia, joint first author)."
         },
         {
           "text": "Studied the limitations of SfM-based camera calibration on multi-view stereo reconstruction (ITC-CSCC)."
@@ -1086,7 +1086,7 @@
         "file": "assets/pubs/woojunepark-2022-etrij-array-camera-pose-fig2-omnidirectional-camera-rig.png",
         "source": "https://onlinelibrary.wiley.com/cms/asset/1bdf8dbe-0baa-436d-b8eb-88ab0dcf5704/etr212447-fig-0002-m.png",
         "caption": "Mosaic-based omnidirectional camera rig (ETRI Journal, Figure 2)",
-        "alt": "Two line drawings of a ring-shaped multi-camera rig. (A) Top view: cameras sit around a circle, lines from the centre mark an equal angular step between neighbours, and overlapping blue view cones show adjacent fields of view. (B) Side view: cameras lie on a vertical arc with the same overlapping cones.",
+        "alt": "\nTwo line drawings of a ring-shaped multi-camera rig. (A) Top view: cameras sit around a circle, lines from\nthe centre mark an equal angular step between neighbours, and overlapping blue view cones show adjacent\nfields of view. (B) Side view: cameras lie on a vertical arc with the same overlapping cones.",
         "credit": "© 2022 ETRI, KOGL Type 4",
         "no_changes": true
       }
@@ -1099,7 +1099,7 @@
       "to": "2019"
     },
     {
-      "title": "3rd Place (Encouragement Award), University Division, 5th Global Chak-Han Talent PT Competition, Korea Hana Foundation / Ministry of Unification",
+      "title": "\n3rd Place (Encouragement Award), University Division, 5th Global Chak-Han Talent PT Competition,\nKorea Hana Foundation / Ministry of Unification",
       "from": "2015-10"
     }
   ],
@@ -1108,7 +1108,7 @@
       "title": "Impact Basecamp (IBC), 8th Cohort Participant",
       "from": "2018-06",
       "to": "2018-08",
-      "text": "Worked on high dropout rates among North Korean defector college students: 32 interviews, 14 solutions validated through 37 prototype tests."
+      "text": "\nWorked on high dropout rates among North Korean defector college students: 32 interviews,\n14 solutions validated through 37 prototype tests."
     },
     {
       "title": "Likelion, 2nd Cohort Member",
@@ -1212,23 +1212,23 @@
       ],
       "ko": {
         "heading": "로봇 카메라 보정",
-        "summary": "로봇이 자기 팔을 보고 머리 카메라를 보정합니다",
+        "summary": "로봇 팔의 실제 윤곽과 예측 위치를 비교하는 보정 방법을 구현했습니다",
         "title": "양팔을 기준으로 투영 오차를 5 px 미만으로 줄였습니다",
         "paragraphs": [
           "CLOiD의 머리 카메라 영상을 3D 복원, 3DGS 학습, Test-Time Augmentation에 쓰려면 영상 속 픽셀과 로봇 좌표계의 3D 위치가 정확히 대응해야 했습니다.",
           "저는 보정판 대신 로봇의 양팔을 기준으로 삼았습니다. SAM2로 영상 속 팔의 윤곽을 추출하고, URDF의 관절 구조와 측정한 관절 각도에 Forward Kinematics를 적용해 팔의 3D 위치를 구했습니다.",
-          "팔 모델을 영상에 투영한 윤곽이 SAM2 마스크에 맞도록 카메라 내부 파라미터(intrinsics)와 포즈를 최적화했습니다. 투영 오차는 20 px 초과에서 5 px 미만으로 줄었습니다."
+          "제가 구현한 보정 알고리즘은 투영한 팔의 윤곽과 SAM2 마스크가 일치하도록 카메라 내부 파라미터와 포즈를 조정합니다. 보정 전후를 비교하니 투영 오차가 20 px 초과에서 5 px 미만으로 줄었습니다."
         ],
         "result": "투영 오차 20 px 초과 → 5 px 미만"
       },
       "en": {
         "heading": "Robot camera calibration",
-        "summary": "The robot uses its arms to calibrate its head cameras",
+        "summary": "Using the robot’s own arms to calibrate its head cameras",
         "title": "Using CLOiD’s arms to bring projection error below 5 px",
         "paragraphs": [
           "I needed accurate camera calibration to use CLOiD’s head-camera footage for 3D reconstruction, 3D Gaussian Splatting (3DGS) and test-time augmentation.",
           "I used the robot’s arms as the calibration target. I segmented them with SAM2 and computed their 3D positions using forward kinematics, the robot’s URDF and measured joint angles.",
-          "I aligned the projected arm contours with the SAM2 masks by refining the lens distortion coefficients in the camera intrinsics and the camera pose. Projection error fell from over 20 px to under 5 px."
+          "I implemented an optimizer that aligns the projected arm contours with the SAM2 masks by refining lens distortion and camera pose. I compared projection error before and after calibration. It fell from over 20 px to under 5 px."
         ],
         "result": "Projection error >20 px → <5 px"
       },
@@ -1251,7 +1251,7 @@
         "summary": "글자와 모서리가 흐려지는 조작부에 촬영 시점을 집중했습니다",
         "title": "글자와 모서리가 잘 보이는 촬영 각도를 찾았습니다",
         "paragraphs": [
-          "가전의 버튼과 표시창을 선명하게 복원하려고 촬영 수를 300장에서 900장으로 늘렸지만, 균일하게 배치한 카메라로는 PSNR이 최대 0.14 dB만 올랐습니다.",
+          "촬영 수를 300장에서 900장으로 늘려 직접 비교해 보니 균일한 배치에서는 PSNR이 최대 0.14 dB만 올랐습니다. 그래서 카메라 수보다 글자와 버튼이 잘 보이는 위치를 찾는 데 집중했습니다.",
           "제품에 쏜 광선이 표면에 닿는 지점마다 구를 놓고, 구들을 합친 외곽 메시 위에 카메라를 고르게 배치했습니다.",
           "OCR로 글자를, 시멘틱 분할로 버튼과 표시창을, 깊이 경계로 모서리를 찾았습니다. 이 정보를 3차원 공간에 모아 조작부가 잘 보이는 방향에 촬영 시점을 집중했습니다."
         ],
@@ -1262,7 +1262,7 @@
         "summary": "Choosing views that reveal small labels and edges on control panels",
         "title": "Choosing camera angles for small labels and edges",
         "paragraphs": [
-          "I wanted to recover small labels and buttons on appliances. Increasing evenly spaced views from 300 to 900 improved PSNR by at most 0.14 dB.",
+          "I tested whether tripling the number of uniformly spaced views from 300 to 900 would recover small labels and buttons. PSNR improved by at most 0.14 dB. I then tested how to choose more useful viewpoints.",
           "I cast sparse rays at the appliance, placed a sphere at each surface hit and distributed cameras over the outer surface of the combined spheres.",
           "I used OCR to locate text, semantic segmentation to identify buttons and displays, and depth edges to find corners. I projected these cues into a 3D importance field to select views of the controls."
         ],
@@ -1289,23 +1289,23 @@
       ],
       "ko": {
         "heading": "가전 3차원 복원 자동화",
-        "summary": "특징점이 적은 가전의 설계 파일에서 카메라 포즈와 점군을 추출합니다",
+        "summary": "특징점이 적은 가전을 복원하기 위해 CAD에서 점군을 생성했습니다",
         "title": "가전 설계 데이터로 Gaussian Splat 입력을 개선했습니다",
         "paragraphs": [
           "매끈한 가전 표면에서는 사진끼리 대응하는 특징점이 적어 Structure-from-Motion(SfM)으로 카메라 포즈를 추정하기 어렵습니다. 저는 3ds Max 플러그인 NEXA ONE을 만들어 설계 장면에서 카메라 포즈와 깊이를 직접 추출했습니다.",
           "제품 형상에 맞춰 가상 카메라를 자동으로 배치한 뒤 V-Ray로 RGB 영상과 깊이 맵을 함께 렌더링했습니다. 각 픽셀을 3차원 공간으로 역투영해 Gaussian Splat 학습에 쓸 조밀한 입력 점군을 만들었습니다.",
-          "LG 가전 데이터셋에서 NuRec의 학습 설정을 고정하고 초기 점군만 교체했을 때 평균 PSNR이 37.74 dB에서 39.27 dB로 올랐습니다."
+          "입력 점군을 바꾼 효과만 확인하기 위해 LG 가전 데이터셋에서 NuRec 학습 설정을 고정하고 두 점군을 비교했습니다. 제가 만든 점군을 썼을 때 평균 PSNR이 37.74 dB에서 39.27 dB로 올랐습니다."
         ],
         "result": "LG 가전 데이터셋 평균 PSNR 37.74 → 39.27 dB"
       },
       "en": {
         "heading": "Automated 3D appliance reconstruction",
-        "summary": "Extracting camera poses and point clouds from CAD for low-texture appliances",
+        "summary": "Generating a dense point cloud directly from CAD when image matching fails",
         "title": "Improving Gaussian Splat inputs with appliance CAD data",
         "paragraphs": [
           "Smooth appliance surfaces offer few features for Structure-from-Motion (SfM) to match across views. I built NEXA ONE, a 3ds Max plugin that uses the camera poses and depth available in the design scene.",
           "I placed virtual cameras automatically around the product, rendered RGB and depth maps in V-Ray and back-projected the pixels to create a dense point cloud for Gaussian Splat training.",
-          "On LG appliance datasets, replacing only the initial point cloud raised mean PSNR from 37.74 to 39.27 dB with the same NuRec training settings."
+          "I kept the NuRec training settings fixed and compared the two input point clouds on LG appliance datasets. Mean PSNR rose from 37.74 to 39.27 dB with the points I generated from CAD."
         ],
         "result": "Mean PSNR on LG appliances 37.74 → 39.27 dB"
       },
@@ -1327,24 +1327,23 @@
       ],
       "ko": {
         "heading": "VLA/VLN 학습용 합성 데이터 생성",
-        "summary": "실제 구매 내역과 가상 페르소나로 집과 로봇 작업 지시를 함께 생성합니다",
-        "title": "집 안 환경과 VLA/VLN Task Query를 함께 생성했습니다",
+        "summary": "실제 구매 내역과 가상 페르소나로 집과 작업 지시를 함께 생성하는 PoC를 구현했습니다",
+        "title": "집에 맞는 로봇 작업 지시를 어떻게 만들까?",
         "paragraphs": [
-          "“스타일러에서 운동복을 꺼내 세탁기에 넣어 줘.” 로봇이 이 지시를 수행하려면 집에 두 가전이 모두 있어야 합니다. 저는 VLA와 VLN 학습용 합성 데이터를 만들기 위해 Isaac Sim용 주거 환경과 그 안에서 수행할 작업 지시를 함께 생성하는 LangGraph 에이전트를 개발했습니다.",
-          "익명화한 실제 가전 구매 내역을 바탕으로 LG 가전 3DGS 에셋을 선택했습니다. 연령·지역·성별을 조건으로 NVIDIA Nemotron-Personas-Korea에서 가상 페르소나를 샘플링하고, 생활 습관을 집 안 배치와 작업 지시에 반영했습니다.",
-          "예시에서 세탁기와 스타일러는 구매 내역을 반영했습니다. 운동 매트와 운동복 세탁 요청은 운동을 좋아하는 가상 거주자의 생활 습관에서 나왔습니다."
+          "“스타일러에서 운동복을 꺼내 세탁기에 넣어 줘.” 이 지시를 수행하려면 집 안에 두 가전이 모두 있어야 합니다. 그래서 저는 VLA/VLN 학습용 집과 작업 지시를 함께 생성하도록 설계했습니다.",
+          "XR Task로 옮긴 첫해인 2026년, 특허·MPEG 표준 전문가들과 일하며 제가 맡은 PoC는 설계부터 구현과 검증까지 대부분 직접 진행했습니다. 그중 하나가 Isaac Sim용 장면과 Task Query를 함께 만드는 LangGraph 에이전트입니다.",
+          "익명화한 실제 구매 내역으로 LG 가전 3DGS 에셋을 고르고, 연령·지역·성별을 조건으로 NVIDIA Nemotron-Personas-Korea에서 가상 페르소나를 뽑았습니다. 예를 들어 세탁기와 스타일러는 구매 내역에서, 운동 매트와 운동복 세탁 요청은 가상 거주자의 운동 습관에서 나옵니다."
         ],
         "result": ""
       },
       "en": {
         "heading": "Synthetic training data for VLA/VLN",
-        "summary": "Generating homes and robot tasks from real purchases and virtual personas",
-        "title": "Generating home scenes and matching VLA/VLN task queries",
+        "summary": "Building an agent to generate homes and tasks from appliance purchases",
+        "title": "How do you make a robot task fit the home?",
         "paragraphs": [
-          "“Take my workout clothes out of the Styler and put them in the washer.” A robot can only complete this task if both appliances are in the home.",
-          "I built a LangGraph agent to generate synthetic training data for vision-language-action (VLA) models and vision-and-language navigation (VLN). It pairs home scenes for Isaac Sim with task queries a robot can carry out in those scenes.",
-          "I selected LG appliance 3DGS assets from anonymized records of actual purchases. I sampled virtual personas from NVIDIA Nemotron-Personas-Korea by age, region and gender, then used their routines to guide the layout and task queries.",
-          "In the example, the purchase history determines the washer and Styler. The virtual resident’s exercise routine explains the yoga mat and the laundry request."
+          "“Take my workout clothes out of the Styler and put them in the washer.” A robot can only do this if the home contains both appliances. I designed a LangGraph agent that generates an Isaac Sim home and matching task queries together for VLA and VLN training.",
+          "In 2026, my first year on XR Task, I worked alongside patent and MPEG standards specialists. I was the primary developer for this and other prototypes, handling most of the implementation and testing myself.",
+          "I used anonymized purchase records to select LG appliance 3DGS assets. I sampled virtual personas from NVIDIA Nemotron-Personas-Korea by age, region and gender. In this example, the purchase record explains the Styler and washer. The virtual resident’s exercise routine explains the yoga mat and the laundry request."
         ],
         "result": ""
       },
@@ -1408,7 +1407,7 @@
       ],
       "ko": {
         "heading": "3D 모델 경량화 에이전트",
-        "summary": "목표 용량을 입력하면 압축 설정을 스스로 조정합니다",
+        "summary": "마케터가 채팅으로 요청하면 에이전트가 압축 설정을 조절합니다",
         "title": "“5 MB 이하로 줄여 줘”를 실행하는 에이전트",
         "paragraphs": [
           "마케터가 3D 도구의 설정을 직접 고르지 않고도 웹용 모델을 만들 수 있도록, V-Ray 재질을 PBR로 변환하고 메시를 경량화하는 도구를 MCP 서버에 연결했습니다.",
@@ -1419,11 +1418,11 @@
       },
       "en": {
         "heading": "3D optimization agent",
-        "summary": "An agent tunes compression settings to meet a file size limit",
+        "summary": "Letting marketers request a web-ready model in chat",
         "title": "Turning “make it fit in 5 MB” into an optimization loop",
         "paragraphs": [
-          "I built an MCP server so marketers could request a web model in chat. It exposes tools for V-Ray to PBR material conversion and mesh optimization.",
-          "I implemented a LangGraph agent that uses glTF Transform to measure file size and triangle count. An LLM compares the measurements with the target, chooses RapidCompact settings and checks the output to decide whether to run again.",
+          "I built an MCP server that lets marketers request web-ready 3D models in chat. I exposed tools that convert V-Ray materials to PBR and simplify meshes.",
+          "I designed a LangGraph agent that inspects the exported model with glTF Transform. It uses the file size and mesh complexity to choose RapidCompact settings, then checks the next export against the target.",
           "In a web optimization test, the agent produced a GLB under 5 MB in one iteration."
         ],
         "result": "Test model reduced to ≤5 MB"
@@ -1446,23 +1445,23 @@
       ],
       "ko": {
         "heading": "미국 LG.com 모바일 AR",
-        "summary": "휴대폰으로 내 거실에 실제 크기의 TV를 놓아 봅니다",
-        "title": "3ds Max 원본을 모바일 AR용 모델로 자동 변환했습니다",
+        "summary": "첫 프로토타입을 함께 개발하고 미국 LG.com용 TV 모델 변환을 자동화했습니다",
+        "title": "3D 모델 경량화 프로토타입을 미국 LG.com에 적용하기까지",
         "paragraphs": [
-          "미국 LG.com 고객이 TV를 실제 크기로 미리 볼 수 있도록 모바일 AR용 변환 파이프라인을 만들었습니다. 텍스처를 포함한 3ds Max 원본은 제품에 따라 1~4 GB로 보통 2 GB 안팎이었습니다. 모바일용 파일은 5 MB 이하를 목표로 했습니다.",
-          "3ds Max에서 장면을 정리하고 V-Ray 재질을 PBR로 변환한 뒤 메시 면 수와 텍스처 해상도를 줄였습니다. Blender에서 단색 텍스처를 색상값으로 대체하고 GLB와 USDZ를 생성하는 과정까지 자동화했습니다.",
-          "이 파이프라인으로 200여 개 모델을 경량화했고, TV 모델은 미국 LG.com의 모바일 AR 서비스에 배포됐습니다."
+          "2024년, 3D 모델 경량화 자동화의 첫 프로토타입을 팀과 함께 개발했습니다. 저는 제품마다 반복하던 변환 작업을 자동화하고, 팀과 함께 TV 모델을 실제 서비스에 적용했습니다.",
+          "텍스처를 포함한 3ds Max 원본은 보통 2 GB였고, 모바일용 모델의 목표는 5 MB 이하였습니다. 저는 3ds Max에서 장면을 정리하고 V-Ray 재질을 PBR로 변환한 뒤 메시와 텍스처를 줄이는 파이프라인을 구현했습니다. Blender에서 GLB와 USDZ로 내보내는 단계까지 자동화했습니다.",
+          "이 파이프라인으로 200여 개 모델을 경량화했습니다. 그중 TV 모델은 미국 LG.com에 배포됐습니다. 고객은 휴대폰으로 자기 집에 TV가 놓인 모습을 실제 크기로 볼 수 있습니다."
         ],
         "result": "200여 개 모델 경량화 · 목표 5 MB 이하"
       },
       "en": {
         "heading": "Mobile AR on LG.com US",
-        "summary": "Previewing a life-size TV in your living room",
-        "title": "From a 3ds Max scene to a mobile AR model",
+        "summary": "Automating 3D asset conversion from prototype to launch on LG.com US",
+        "title": "Taking a 3D optimization prototype to LG.com US",
         "paragraphs": [
-          "I built an automated pipeline so US shoppers could preview TVs at true scale on LG.com. A 3ds Max scene with textures typically weighed about 2 GB, ranging from 1 to 4 GB. The mobile file size target was 5 MB or less.",
-          "I automated scene cleanup in 3ds Max, converted V-Ray materials to PBR and reduced mesh and texture complexity. In Blender, I replaced solid-color textures with constant values before exporting GLB and USDZ files.",
-          "I optimized over 200 models with this pipeline. The TV models shipped on LG.com US, where customers can place them in their rooms using a phone."
+          "In 2024, I co-developed our first prototype for automating 3D model optimization. I automated the manual conversion steps and worked with the team to bring the resulting TV models to LG.com US.",
+          "A typical 3ds Max scene weighed about 2 GB with textures. Our mobile target was 5 MB or less. I automated scene cleanup, V-Ray to PBR material conversion, mesh simplification and texture reduction, then used Blender to export GLB and USDZ files.",
+          "I used the pipeline to optimize over 200 models. US shoppers can now preview selected TVs at full scale in their own rooms using a phone."
         ],
         "result": "200+ models optimized · Mobile target ≤5 MB"
       },
@@ -1832,8 +1831,8 @@
     "roles": {
       "applied-ai": [
         "nexa",
-        "views",
         "scene",
+        "ar",
         "mosaic"
       ],
       "3d-vision": [
@@ -1853,12 +1852,12 @@
         "테스트 모델 5 MB 이하|Test model ≤ 5 MB"
       ],
       "ar": [
-        "미국 LG.com AR|LG.com US · AR",
-        "모델 200여 개 경량화|200+ models optimized"
+        "미국 LG.com 모바일 AR|Mobile AR on LG.com US",
+        "2024년 첫 프로토타입 공동 개발 · TV 모델 변환 자동화와 서비스 적용|I co-developed the 2024 prototype and built the pipeline behind TV previews."
       ],
       "nexa": [
         "특징점이 적은 가전의 3차원 복원|3D reconstruction of low-texture appliances",
-        "CAD 기반 Gaussian Splat 입력 개선으로 평균 PSNR +1.53 dB|I improved Gaussian Splat inputs using CAD data, raising mean PSNR by 1.53 dB."
+        "CAD에서 입력 점군을 직접 생성해 평균 PSNR +1.53 dB|I generated point clouds from CAD, raising mean PSNR by 1.53 dB."
       ],
       "robot": [
         "로봇 카메라 보정|Robot calibration",
@@ -1882,7 +1881,7 @@
       ],
       "scene": [
         "VLA/VLN 합성 데이터 생성|Synthetic data for VLA/VLN",
-        "실제 구매 내역과 가상 페르소나로 집과 VLA/VLN Task Query를 함께 생성하는 AI 에이전트 개발|I built an AI agent that generates homes and VLA/VLN task queries from real purchase records and virtual personas."
+        "2026년 PoC · 실제 구매 내역과 가상 페르소나로 집과 작업 지시를 함께 생성|I built a 2026 prototype that pairs homes with robot tasks using real purchases and virtual personas."
       ],
       "views": [
         "흐릿한 글자와 모서리|Blurry labels and edges",
@@ -2068,6 +2067,20 @@
         ],
         "label": "서강대학교 전자공학과 입학|Enrolled at Sogang University",
         "logo": "sogang"
+      },
+      {
+        "date": "2026",
+        "before": "robot",
+        "fields": [],
+        "logo": "lg",
+        "label": "LG전자 인사평가 최고 등급(S)|Highest annual rating (S)"
+      },
+      {
+        "date": "2024",
+        "before": "mosaic",
+        "fields": [],
+        "logo": "lg",
+        "label": "LG전자 인사평가 최고 등급(S)|Highest annual rating (S)"
       }
     ],
     "ipiuHistory": true

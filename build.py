@@ -469,7 +469,8 @@ def page(data: dict, title: str, active: str, body: str, depth: int, description
 <meta name="author" content="{escape(p["name"])}">
 <link rel="canonical" href="{base}/{path}">
 <link rel="alternate" type="text/markdown" href="{base}/cv.md" title="CV as plain text">
-<link rel="alternate" type="application/pdf" href="{base}/files/cv.pdf" title="CV as PDF">
+<link rel="alternate" type="application/pdf" href="{base}/files/cv.pdf" hreflang="en" title="CV as PDF">
+<link rel="alternate" type="application/pdf" href="{base}/files/cv-ko.pdf" hreflang="ko" title="한글 이력서 PDF">
 <meta property="og:type" content="profile"><meta property="og:url" content="{base}/{path}">
 <meta property="og:title" content="{escape(title)}"><meta property="og:description" content="{desc}">{image}
 <meta name="twitter:card" content="summary">
@@ -912,6 +913,7 @@ def main() -> None:
         else:
             render_pdf(OUT / "cv" / "print.html", pdf)
         shutil.copy(pdf, OUT / "files" / "cv.pdf")
+        shutil.copyfile(ROOT / "data" / "cv-ko.pdf", OUT / "files" / "cv-ko.pdf")
     print(f"built {OUT} (updated {data['updated']}{', ' + cv_filename(data) if args.pdf else ''})")
 
 

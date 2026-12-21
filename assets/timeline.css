@@ -821,3 +821,5 @@ html[data-motion=off] * ,html[data-motion=off] *::before,html[data-motion=off] *
 .stage .compare-state[aria-busy=true] i{border-color:#7c899d;background:transparent}
 .compare-state span:empty{display:none}
 @media(max-width:360px){.stage .compare-state{gap:4px;font-size:11px}}
+
+.milestone.year-rating {color:#485564;font-weight:540}.year-rating span{word-break:keep-all}.year-rating[data-logo]::before{width:21px;height:21px;margin-inline:2px}.year-rating time{font-weight:600}@media(max-width: 900px){.milestone.year-rating{font-size:13px}.year-rating[data-logo]::before{margin-inline:0}}

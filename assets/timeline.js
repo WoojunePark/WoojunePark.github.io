@@ -875,7 +875,7 @@ const rows=work.map((w,i)=>{
 // Milestones take space in the graph but never become a scroll stop or model.
 const milestones=(home.milestones||[]).map(m=>{
  const row=document.createElement('div');
- row.className='milestone';
+ row.className='milestone'; if(!m.fields.length)row.classList.add('year-rating');
  if(m.logo)row.dataset.logo=m.logo;
  const date=document.createElement('time'),label=document.createElement('span');
  date.textContent=m.date;label.dataset.i=m.label;
@@ -1100,7 +1100,7 @@ function buildGraph(){
  const tracks=filters.map(button=>{const r=button.querySelector('i').getBoundingClientRect();return r.left+r.width/2-left});
  const x=k=>tracks[k];
  const top=stream.getBoundingClientRect().top;
- const events=milestones.filter(m=>m.row.isConnected).map(m=>{
+ const events=milestones.filter(m=>m.row.isConnected && m.fields.length).map(m=>{
   const box=m.row.getBoundingClientRect();
   return {fields:m.fields,y:box.top-top+box.height/2}
  });
@@ -1405,6 +1405,8 @@ function language(){
  categoryAnchor=null;
  const i=segment,p=progress,inIntro=!stops.length||scrollY<stops[0];
  document.documentElement.lang=en?'en':'ko';
+ const cvLink = $('a[data-cv]');
+ if (cvLink) cvLink.href = new URL(en ? 'cv.pdf' : 'cv-ko.pdf', cvLink.href).href;
  all('[data-i]').forEach(el=>el.textContent=t(el.dataset.i));
  scope.setAttribute('aria-label',t('목록 필터|Timeline filters'));
  $('.filters').setAttribute('aria-label',t('분야별 모아 보기|Filter by field'));
