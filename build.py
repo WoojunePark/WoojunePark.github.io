@@ -898,6 +898,12 @@ def analytics_script(token: str) -> str:
         return ""
     if not re.fullmatch(r"[0-9a-f]{32}", token):
         raise ValueError("Expected a Cloudflare Web Analytics site token")
+    host = os.getenv("PORTFOLIO_COUNTS_HOST", "")
+    extra = ""
+    if host:
+        if not re.fullmatch(r"portfolio-counts\.[a-z0-9-]+\.workers\.dev", host):
+            raise ValueError("Invalid portfolio counts host")
+        extra = f'<script defer src="/assets/portfolio-counts.js" data-endpoint="https://{host}/"></script>'
     return """<script>
 if (location.origin === "https://woojunepark.com" &&
     navigator.globalPrivacyControl !== true && navigator.doNotTrack !== "1") {
@@ -906,7 +912,7 @@ if (location.origin === "https://woojunepark.com" &&
   beacon.dataset.cfBeacon = '{"token":"%s","spa":false}';
   document.head.appendChild(beacon);
 }
-</script>""" % token
+</script>""" % token + extra
 
 
 def main() -> None:
